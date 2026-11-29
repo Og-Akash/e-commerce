@@ -157,10 +157,39 @@ addresses are saved in `localStorage` through `src/lib/persisted.ts`.
 - **React Compiler.** It once broke a hook's inline callback and once read `value!.id` during
   render. Typecheck and build passed both times, so click through new pages in a production build.
 
+## Admin
+
+Pages under `src/app/admin`. Sign-in is `/admin/login`; every other page goes in the `(panel)`
+group, which supplies the sidebar. Routes: `/admin` (overview), `analytics`, `orders`, `products`,
+`categories`, `customers`, `couriers` and `settings`.
+
+It uses the same tokens, with these differences for a working screen:
+
+- The h1 is `text-h3`. Tables use `text-small`. There is no `page-wrap`; the content column sits
+  beside the sidebar.
+- Content sits in a `Panel` (12px radius, hairline edge) or a `StatTile` (surface fill).
+- Charts are drawn in `foreground` ink, one series each, never in the accent. Each figure is also
+  written out or listed in a table.
+- Components are in `src/components/admin`. Use `DataTable`, `RecordForm`, `DeleteRecord` and
+  `useServerForm` before writing new ones.
+
+### Rules for admin code
+
+- **Call `requireAdmin` in every server action and every data function.** `src/proxy.ts` and the
+  layout are not the guard.
+- **All admin data goes through `src/lib/admin/repository.ts`.** It keeps data in server memory,
+  seeded by `seed.ts`. To add a database, rewrite that file and keep its signatures. Today its
+  writes check a rule and then save; with a database, do both in one transaction.
+- **Validate on the server** with `formReader` in `forms.ts`.
+- **The store and the admin do not share data yet.** The store reads `src/data/store.ts` and
+  `localStorage`. Until it reads the repository, keep the "Demo data" notice.
+- Credentials come from `.env.local` (see `.env.example`). The login limit is held in memory, so it
+  needs shared storage before running more than one instance.
+
 ## Not covered yet
 
-Pagination, product galleries and variants, wishlist, discount codes, tax, reviews, password reset,
-emails and an admin area.
+Store pagination, product galleries and variants, wishlist, discount codes, tax, reviews, password
+reset and emails. In the admin: file uploads, staff accounts and roles, refunds, and creating orders.
 
 ## Building store pages
 
