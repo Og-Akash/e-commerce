@@ -9,8 +9,64 @@ import {
   fn,
   lit,
   primaryKey,
+  rawSql,
   sql,
 } from '@prisma/orm-postgres/migration';
+
+const tables = [
+  'categories',
+  'couriers',
+  'delivery_methods',
+  'delivery_settings',
+  'order_events',
+  'order_items',
+  'orders',
+  'products',
+];
+
+/**
+ * Written by hand: Prisma 8 doesn't manage table permissions. The project owner
+ * chose this on 2026-11-29. Supabase grants `anon` and `authenticated` every
+ * permission on a new table in `public`. Row-level security hides the rows but
+ * doesn't cover TRUNCATE, so the permissions are removed as well.
+ *
+ * It needs those two Supabase roles to exist. A later table gets Supabase's
+ * default grants again, so its migration needs the same step. If the browser
+ * ever needs one of these tables, grant what it needs and add policies.
+ */
+function revokeApiRoles(table: string) {
+  const noGrants = `SELECT NOT EXISTS (
+    SELECT 1 FROM pg_class c
+    CROSS JOIN LATERAL aclexplode(c.relacl) a
+    JOIN pg_roles r ON r.oid = a.grantee
+    WHERE c.oid = 'public.${table}'::regclass
+      AND r.rolname IN ('anon', 'authenticated')
+  ) AS "result"`;
+  return rawSql({
+    id: `revoke.public.${table}.apiRoles`,
+    label: `Remove anon and authenticated permissions on "${table}"`,
+    operationClass: 'widening',
+    target: {
+      id: 'postgres',
+      details: { schema: 'public', objectType: 'table', name: table },
+    },
+    precheck: [
+      {
+        description: `check "${table}" exists`,
+        sql: `SELECT to_regclass('public.${table}') IS NOT NULL AS "result"`,
+      },
+    ],
+    execute: [
+      {
+        description: `revoke all on "${table}"`,
+        sql: `REVOKE ALL PRIVILEGES ON TABLE "public"."${table}" FROM anon, authenticated`,
+      },
+    ],
+    postcheck: [
+      { description: `verify no grants remain on "${table}"`, sql: noGrants },
+    ],
+  });
+}
 
 export default class M extends Migration<never, End> {
   override readonly endContractJson = endContract;
@@ -409,6 +465,7 @@ export default class M extends Migration<never, End> {
       this.enableRowLevelSecurity({ schema: 'public', table: 'order_items' }),
       this.enableRowLevelSecurity({ schema: 'public', table: 'orders' }),
       this.enableRowLevelSecurity({ schema: 'public', table: 'products' }),
+      ...tables.map(revokeApiRoles),
     ];
   }
 }

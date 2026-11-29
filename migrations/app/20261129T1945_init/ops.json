@@ -1453,5 +1453,253 @@
         ]
       }
     ]
+  },
+  {
+    "id": "revoke.public.categories.apiRoles",
+    "label": "Remove anon and authenticated permissions on \"categories\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "categories"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check \"categories\" exists",
+        "sql": "SELECT to_regclass('public.categories') IS NOT NULL AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "revoke all on \"categories\"",
+        "sql": "REVOKE ALL PRIVILEGES ON TABLE \"public\".\"categories\" FROM anon, authenticated"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no grants remain on \"categories\"",
+        "sql": "SELECT NOT EXISTS (\n    SELECT 1 FROM pg_class c\n    CROSS JOIN LATERAL aclexplode(c.relacl) a\n    JOIN pg_roles r ON r.oid = a.grantee\n    WHERE c.oid = 'public.categories'::regclass\n      AND r.rolname IN ('anon', 'authenticated')\n  ) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "revoke.public.couriers.apiRoles",
+    "label": "Remove anon and authenticated permissions on \"couriers\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "couriers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check \"couriers\" exists",
+        "sql": "SELECT to_regclass('public.couriers') IS NOT NULL AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "revoke all on \"couriers\"",
+        "sql": "REVOKE ALL PRIVILEGES ON TABLE \"public\".\"couriers\" FROM anon, authenticated"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no grants remain on \"couriers\"",
+        "sql": "SELECT NOT EXISTS (\n    SELECT 1 FROM pg_class c\n    CROSS JOIN LATERAL aclexplode(c.relacl) a\n    JOIN pg_roles r ON r.oid = a.grantee\n    WHERE c.oid = 'public.couriers'::regclass\n      AND r.rolname IN ('anon', 'authenticated')\n  ) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "revoke.public.delivery_methods.apiRoles",
+    "label": "Remove anon and authenticated permissions on \"delivery_methods\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "delivery_methods"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check \"delivery_methods\" exists",
+        "sql": "SELECT to_regclass('public.delivery_methods') IS NOT NULL AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "revoke all on \"delivery_methods\"",
+        "sql": "REVOKE ALL PRIVILEGES ON TABLE \"public\".\"delivery_methods\" FROM anon, authenticated"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no grants remain on \"delivery_methods\"",
+        "sql": "SELECT NOT EXISTS (\n    SELECT 1 FROM pg_class c\n    CROSS JOIN LATERAL aclexplode(c.relacl) a\n    JOIN pg_roles r ON r.oid = a.grantee\n    WHERE c.oid = 'public.delivery_methods'::regclass\n      AND r.rolname IN ('anon', 'authenticated')\n  ) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "revoke.public.delivery_settings.apiRoles",
+    "label": "Remove anon and authenticated permissions on \"delivery_settings\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "delivery_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check \"delivery_settings\" exists",
+        "sql": "SELECT to_regclass('public.delivery_settings') IS NOT NULL AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "revoke all on \"delivery_settings\"",
+        "sql": "REVOKE ALL PRIVILEGES ON TABLE \"public\".\"delivery_settings\" FROM anon, authenticated"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no grants remain on \"delivery_settings\"",
+        "sql": "SELECT NOT EXISTS (\n    SELECT 1 FROM pg_class c\n    CROSS JOIN LATERAL aclexplode(c.relacl) a\n    JOIN pg_roles r ON r.oid = a.grantee\n    WHERE c.oid = 'public.delivery_settings'::regclass\n      AND r.rolname IN ('anon', 'authenticated')\n  ) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "revoke.public.order_events.apiRoles",
+    "label": "Remove anon and authenticated permissions on \"order_events\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "order_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check \"order_events\" exists",
+        "sql": "SELECT to_regclass('public.order_events') IS NOT NULL AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "revoke all on \"order_events\"",
+        "sql": "REVOKE ALL PRIVILEGES ON TABLE \"public\".\"order_events\" FROM anon, authenticated"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no grants remain on \"order_events\"",
+        "sql": "SELECT NOT EXISTS (\n    SELECT 1 FROM pg_class c\n    CROSS JOIN LATERAL aclexplode(c.relacl) a\n    JOIN pg_roles r ON r.oid = a.grantee\n    WHERE c.oid = 'public.order_events'::regclass\n      AND r.rolname IN ('anon', 'authenticated')\n  ) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "revoke.public.order_items.apiRoles",
+    "label": "Remove anon and authenticated permissions on \"order_items\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "order_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check \"order_items\" exists",
+        "sql": "SELECT to_regclass('public.order_items') IS NOT NULL AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "revoke all on \"order_items\"",
+        "sql": "REVOKE ALL PRIVILEGES ON TABLE \"public\".\"order_items\" FROM anon, authenticated"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no grants remain on \"order_items\"",
+        "sql": "SELECT NOT EXISTS (\n    SELECT 1 FROM pg_class c\n    CROSS JOIN LATERAL aclexplode(c.relacl) a\n    JOIN pg_roles r ON r.oid = a.grantee\n    WHERE c.oid = 'public.order_items'::regclass\n      AND r.rolname IN ('anon', 'authenticated')\n  ) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "revoke.public.orders.apiRoles",
+    "label": "Remove anon and authenticated permissions on \"orders\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check \"orders\" exists",
+        "sql": "SELECT to_regclass('public.orders') IS NOT NULL AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "revoke all on \"orders\"",
+        "sql": "REVOKE ALL PRIVILEGES ON TABLE \"public\".\"orders\" FROM anon, authenticated"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no grants remain on \"orders\"",
+        "sql": "SELECT NOT EXISTS (\n    SELECT 1 FROM pg_class c\n    CROSS JOIN LATERAL aclexplode(c.relacl) a\n    JOIN pg_roles r ON r.oid = a.grantee\n    WHERE c.oid = 'public.orders'::regclass\n      AND r.rolname IN ('anon', 'authenticated')\n  ) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "revoke.public.products.apiRoles",
+    "label": "Remove anon and authenticated permissions on \"products\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "products"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check \"products\" exists",
+        "sql": "SELECT to_regclass('public.products') IS NOT NULL AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "revoke all on \"products\"",
+        "sql": "REVOKE ALL PRIVILEGES ON TABLE \"public\".\"products\" FROM anon, authenticated"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no grants remain on \"products\"",
+        "sql": "SELECT NOT EXISTS (\n    SELECT 1 FROM pg_class c\n    CROSS JOIN LATERAL aclexplode(c.relacl) a\n    JOIN pg_roles r ON r.oid = a.grantee\n    WHERE c.oid = 'public.products'::regclass\n      AND r.rolname IN ('anon', 'authenticated')\n  ) AS \"result\""
+      }
+    ]
   }
 ]
