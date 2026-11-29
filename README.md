@@ -26,6 +26,25 @@ The admin is at [http://localhost:3000/admin](http://localhost:3000/admin). Copy
 `.env.local`, set the three values and restart the server. Without them, or if they are too short,
 nobody can sign in. Admin data is sample data held in memory; see the Admin section of `DESIGN.md`.
 
+## Database
+
+Supabase Postgres, through Prisma 8 (a release candidate, so the Prisma packages are pinned or
+pre-release; read `node_modules/@prisma/orm-postgres/skills/prisma-8` before changing them). The app
+doesn't use the database yet.
+
+Set `DATABASE_URL` and `DIRECT_URL` in `.env.local`. The schema is `src/prisma/contract.prisma`.
+
+Connections use verified TLS against Supabase's public certificate in `certs/` (see
+`src/prisma/tls.ts`). Run Prisma commands from the project root. When you deploy, make sure the
+certificate file ships with the server.
+
+1. `npm run db:emit` after editing the schema.
+2. `npm run db:plan -- --name what-changed` to write a migration into `migrations/`. Review it.
+3. `npm run db:preview`, then `npm run db:migrate` to apply it.
+
+Give every new model `@@rls`. Without it, anyone with the project's publishable key can read and
+change the table through Supabase's Data API.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
