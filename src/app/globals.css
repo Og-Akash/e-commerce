@@ -2,11 +2,133 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+<<<<<<< Updated upstream
+@custom-variant dark (&:is(.dark *));
+=======
+/*
+  Storefront design system. Usage rules are in DESIGN.md.
+  Palette "card-pastels" and the Figtree pairing, from the design-taste-frontend dealer.
+  Light only. `dark:` stays bound to a .dark class so that components added by
+  shadcn do not switch on the visitor's system setting.
+*/
 @custom-variant dark (&:is(.dark *));
 
+/* 1. Palette: the only place raw colour values live. */
+:root {
+  --p-bg: #f7f7f5;
+  --p-surface: #ebebe8;
+  --p-raised: #ffffff;
+  --p-ink: #000000;
+  --p-muted: #666662;
+  --p-accent: #d0106f;
+  --p-accent-ink: #ffffff;
+  --p-error: #d92d20;
+  --p-inv-bg: #000000;
+  --p-inv-ink: #f7f7f5;
+  /* lifted from the dealt #828280 so secondary text keeps 4.5:1 on a lifted surface */
+  --p-inv-muted: #a3a3a0;
+
+  /* radius: 8 controls, 12 panels, 20 cards and product frames */
+  --radius: 0.5rem;
+}
+>>>>>>> Stashed changes
+
+/* 2. Roles: what components read. A ground class re-points them for its subtree. */
+:root,
+.ground-base {
+  --background: var(--p-bg);
+  --foreground: var(--p-ink);
+  --surface: var(--p-surface);
+  --raised: var(--p-raised);
+  --muted-foreground: var(--p-muted);
+}
+
+.ground-surface {
+  --background: var(--p-surface);
+  --foreground: var(--p-ink);
+  --surface: var(--p-bg);
+  --raised: var(--p-raised);
+  --muted-foreground: #5c5c58;
+}
+
+.ground-inverse {
+  --background: var(--p-inv-bg);
+  --foreground: var(--p-inv-ink);
+  --surface: #161616;
+  --raised: #161616;
+  --muted-foreground: var(--p-inv-muted);
+}
+
+:root,
+.ground-base,
+.ground-surface,
+.ground-inverse {
+  --primary: var(--p-accent);
+  --primary-foreground: var(--p-accent-ink);
+  --primary-hover: color-mix(in oklab, var(--p-accent) 86%, #000000);
+  --ring: var(--p-accent);
+  /* the brand colour as small text: darkened to hold 4.5:1 on every light ground */
+  --primary-text: color-mix(in oklab, var(--p-accent) 92%, #000000);
+  --destructive: color-mix(in oklab, var(--p-error) 72%, #000000);
+
+  /* decorative hairlines */
+  --border: color-mix(in oklab, var(--foreground) 11%, transparent);
+  --border-strong: color-mix(in oklab, var(--foreground) 20%, transparent);
+  /* the edge of a form control needs 3:1 against the ground */
+  --input: color-mix(in oklab, var(--foreground) 46%, var(--background));
+
+  /* names shadcn components expect */
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--raised);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--surface);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--surface);
+  /* shadcn's "accent" is the neutral hover fill. The brand colour is `primary`. */
+  --accent: color-mix(in oklab, var(--foreground) 6%, transparent);
+  --accent-foreground: var(--foreground);
+}
+
+.ground-inverse {
+  --primary-text: color-mix(in oklab, var(--p-accent) 65%, #ffffff);
+  --destructive: #ff8a7f;
+  --input: color-mix(in oklab, var(--foreground) 56%, var(--background));
+}
+
+/* the brand colour as a ground: one band per page, with the filled button inverted */
+.ground-brand {
+  --background: var(--p-accent);
+  --foreground: var(--p-accent-ink);
+  --surface: color-mix(in oklab, var(--p-accent) 88%, #000000);
+  --raised: var(--surface);
+  --muted-foreground: color-mix(in oklab, var(--p-accent-ink) 94%, var(--p-accent));
+  --primary: var(--p-accent-ink);
+  --primary-foreground: var(--p-accent);
+  --primary-hover: color-mix(in oklab, var(--p-accent-ink) 90%, var(--p-accent));
+  --primary-text: var(--p-accent-ink);
+  --ring: var(--p-accent-ink);
+  --destructive: var(--p-accent-ink);
+  --border: color-mix(in oklab, var(--p-accent-ink) 30%, transparent);
+  --border-strong: color-mix(in oklab, var(--p-accent-ink) 55%, transparent);
+  --input: color-mix(in oklab, var(--p-accent-ink) 80%, var(--p-accent));
+  --accent: color-mix(in oklab, var(--p-accent-ink) 12%, transparent);
+  --accent-foreground: var(--p-accent-ink);
+}
+
+.ground-base,
+.ground-surface,
+.ground-inverse,
+.ground-brand {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+/* 3. Tailwind theme */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+<<<<<<< Updated upstream
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
@@ -131,3 +253,184 @@
     @apply font-sans;
   }
 }
+=======
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-text: var(--primary-text);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --radius-xs: calc(var(--radius) * 0.5);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2.5);
+  --radius-3xl: calc(var(--radius) * 2.5);
+  --radius-4xl: calc(var(--radius) * 2.5);
+}
+
+/*
+  Type scale. Sizes run in a straight line from a 390px screen to a 1440px one.
+  Adding a size here? Register its name in src/lib/utils.ts as well.
+*/
+@theme {
+  /* nothing is set under 13px, shadcn's text-xs included */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.25;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+  --text-body: 1rem;
+  --text-body--line-height: 1.625;
+  --text-lead: clamp(1.125rem, 0.19vw + 1.079rem, 1.25rem);
+  --text-lead--line-height: 1.5;
+  --text-title: clamp(1.125rem, 0.19vw + 1.079rem, 1.25rem);
+  --text-title--line-height: 1.3;
+  --text-title--letter-spacing: -0.01em;
+  --text-h3: clamp(1.5rem, 0.381vw + 1.407rem, 1.75rem);
+  --text-h3--line-height: 1.2;
+  --text-h3--letter-spacing: -0.02em;
+  --text-stat: clamp(1.75rem, 0.952vw + 1.518rem, 2.375rem);
+  --text-stat--line-height: 1.15;
+  --text-stat--letter-spacing: -0.02em;
+  --text-h2: clamp(1.875rem, 1.72vw + 1.456rem, 3rem);
+  --text-h2--line-height: 1.1;
+  --text-h2--letter-spacing: -0.025em;
+  --text-h1: clamp(2.375rem, 3.24vw + 1.5875rem, 4.5rem);
+  --text-h1--line-height: 1.05;
+  --text-h1--letter-spacing: -0.035em;
+
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* 4. Layout */
+:root {
+  --gutter: 1.5rem;
+  --header-height: 3.5rem;
+}
+@media (min-width: 40rem) {
+  :root {
+    --gutter: 3rem;
+    --header-height: 4.5rem;
+  }
+}
+@media (min-width: 64rem) {
+  :root {
+    --gutter: 5rem;
+  }
+}
+
+/* One column for the header, every section and the footer: 1280px at most. */
+@utility page-wrap {
+  width: min(100% - 2 * var(--gutter), 80rem);
+  margin-inline: auto;
+}
+
+@utility section-space {
+  padding-block: 4rem 3rem;
+  @variant sm {
+    padding-block: 6rem 4.5rem;
+  }
+}
+
+/*
+  A landing page section: at least one screen from 1024px, content at the top.
+  The scroll margin cancels the page's scroll padding, so an anchor lands the
+  section's own top at the top of the window and the header covers its padding.
+*/
+@utility screen-section {
+  padding-block: 6rem 3rem;
+  scroll-margin-top: calc(-1 * var(--header-height));
+  @variant sm {
+    padding-block: 7.5rem 4.5rem;
+  }
+  @variant lg {
+    min-height: 100svh;
+  }
+}
+
+/*
+  The hero's entrance: once, on load, about 1.1s. CSS only, so nothing waits
+  for JavaScript. The photograph only settles; it is never hidden.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .enter-title {
+    animation: enter-up 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .enter-follow {
+    animation: enter-up 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(240ms + var(--enter-step, 0) * 60ms);
+  }
+  .enter-media {
+    animation: enter-settle 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+@keyframes enter-settle {
+  from {
+    scale: 1.05;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  html {
+    @apply font-sans;
+    scroll-padding-top: var(--header-height);
+  }
+  body {
+    @apply bg-background text-foreground text-body;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-normal text-balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+>>>>>>> Stashed changes
