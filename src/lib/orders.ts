@@ -1,8 +1,7 @@
 "use client";
 
 import type { CartItem } from "@/components/store/cart-line";
-import { products } from "@/data/store";
-import { demoUser, type Address } from "@/lib/auth";
+import type { Address } from "@/lib/auth";
 import type { Money } from "@/lib/money";
 import { createPersistedStore } from "@/lib/persisted";
 
@@ -25,70 +24,9 @@ export type Order = {
   payment: string;
 };
 
-/** Builds a past order for the demo account from catalogue ids. */
-function sample(
-  id: string,
-  placedAt: string,
-  status: OrderStatus,
-  lines: [string, number][],
-): Order {
-  const items = lines.map(([productId, quantity]) => {
-    const product = products.find((candidate) => candidate.id === productId)!;
-    return {
-      id: product.id,
-      name: product.name,
-      variant: product.detail,
-      image: product.image,
-      unitPrice: product.price,
-      quantity,
-    };
-  });
-  const subtotal = items.reduce(
-    (sum, item) => sum + item.unitPrice * item.quantity,
-    0,
-  );
-  const shippingPrice = subtotal >= 15000 ? 0 : 800;
-  return {
-    id,
-    email: demoUser.email,
-    placedAt,
-    status,
-    items,
-    subtotal,
-    shipping: shippingPrice,
-    total: subtotal + shippingPrice,
-    deliveryMethod: "Standard delivery",
-    address: {
-      id: "demo-home",
-      name: demoUser.name,
-      line1: "Sample Street",
-      line2: "",
-      city: "Springfield",
-      region: "Illinois",
-      postcode: "00000",
-      country: "United States",
-    },
-    payment: "Test card ending 4242",
-  };
-}
-
-const sampleOrders: Order[] = [
-  sample("SF-104233", "2026-11-18T10:24:00Z", "shipped", [
-    ["grey-duvet-set", 1],
-    ["cushion-pair", 1],
-  ]),
-  sample("SF-103871", "2026-10-02T16:05:00Z", "delivered", [
-    ["ceramic-table-lamp", 1],
-    ["cup-and-saucer", 4],
-  ]),
-  sample("SF-102940", "2026-08-21T08:47:00Z", "cancelled", [
-    ["striped-throw", 1],
-  ]),
-];
-
 const orders = createPersistedStore<Order[]>(
   "storefront.orders",
-  sampleOrders,
+  [],
   (value) =>
     Array.isArray(value) &&
     value.every(

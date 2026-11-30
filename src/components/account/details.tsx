@@ -1,9 +1,11 @@
 "use client";
 
+import { useSession } from "next-auth/react";
 import { useLayoutEffect, useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
-import { renameUser, type User } from "@/lib/auth";
+import { updateProfileName } from "@/app/actions/account";
+import type { User } from "@/lib/auth";
 import { WithUser } from "./account-gate";
 
 export const Details = () => (
@@ -13,20 +15,27 @@ export const Details = () => (
 function Content({ user }: { user: User }) {
   const [error, setError] = useState<string>();
   const [message, setMessage] = useState("");
+  const [pending, setPending] = useState(false);
+  const { update } = useSession();
 
   useLayoutEffect(() => () => setMessage(""), []);
 
-  function onSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     const name = String(new FormData(event.currentTarget).get("name")).trim();
-    if (!name) {
-      setError("Write your name.");
-      setMessage("");
-      return;
+    setPending(true);
+    setMessage("");
+    try {
+      const result = await updateProfileName(name);
+      setError(result.errors?.name);
+      setMessage(result.message ?? "");
+      // reads the session again, so the new name shows everywhere
+      if (result.ok) await update();
+    } catch {
+      setMessage("That didn’t go through. Try again.");
     }
-    setError(undefined);
-    renameUser(user.email, name);
-    setMessage("Profile saved.");
+    setPending(false);
   }
 
   return (
@@ -34,6 +43,7 @@ function Content({ user }: { user: User }) {
       <h1 className="text-h2">Your profile</h1>
       <form noValidate onSubmit={onSubmit} className="grid max-w-md gap-5">
         <TextField
+          key={user.name}
           label="Full name"
           name="name"
           autoComplete="name"
@@ -45,9 +55,13 @@ function Content({ user }: { user: User }) {
           type="email"
           value={user.email}
           disabled
-          description="The email identifies your account in this demo."
+          description="The email identifies your account. It can’t be changed yet."
         />
-        <Button type="submit" className="justify-self-start max-sm:w-full">
+        <Button
+          type="submit"
+          disabled={pending}
+          className="justify-self-start max-sm:w-full"
+        >
           Save profile
         </Button>
         <p role="status" className="min-h-6 text-small">

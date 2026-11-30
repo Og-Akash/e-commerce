@@ -21,14 +21,15 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
 import { shipping } from "@/data/store";
 import {
-  normaliseEmail,
   saveAddress,
   useAddresses,
+  useAuthReady,
   useUser,
   type Address,
   type User,
 } from "@/lib/auth";
 import { clearCart, shippingCost, useCart, type ShippingId } from "@/lib/cart";
+import { normaliseEmail } from "@/lib/credentials";
 import { formatMoney } from "@/lib/money";
 import { placeOrder } from "@/lib/orders";
 import {
@@ -48,8 +49,9 @@ import {
 
 export function Checkout() {
   const hydrated = useHydrated();
+  const ready = useAuthReady();
   const user = useUser();
-  if (!hydrated) return <PageLoading label="Loading checkout" />;
+  if (!hydrated || !ready) return <PageLoading label="Loading checkout" />;
   // a different shopper gets a fresh form
   return <CheckoutForm key={user?.email ?? "guest"} user={user} />;
 }

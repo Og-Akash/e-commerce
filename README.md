@@ -20,17 +20,26 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-## Admin
+## Sign-in and admin
 
-The admin is at [http://localhost:3000/admin](http://localhost:3000/admin). Copy `.env.example` to
-`.env.local`, set the three values and restart the server. Without them, or if they are too short,
-nobody can sign in. Admin data is sample data held in memory; see the Admin section of `DESIGN.md`.
+Shoppers and admins share the `users` table and sign in with email and password (NextAuth, with an
+encrypted JWT cookie). Set `AUTH_SECRET` in `.env.local` (see `.env.example`).
+
+Anyone can register at `/register`, which only ever creates a customer. **The web app has no way to
+create an admin.** From a trusted machine with the database credentials:
+
+- `npm run admin:create` makes a new admin, or promotes an existing account and replaces its
+  password.
+- `npm run admin:revoke` turns an admin back into a customer and signs them out everywhere.
+
+Then sign in at [http://localhost:3000/admin](http://localhost:3000/admin). Apart from sign-in, the
+admin still shows sample data held in memory; see the Admin section of `DESIGN.md`.
 
 ## Database
 
 Supabase Postgres, through Prisma 8 (a release candidate, so the Prisma packages are pinned or
 pre-release; read `node_modules/@prisma/orm-postgres/skills/prisma-8` before changing them). The app
-doesn't use the database yet.
+uses it for accounts only so far.
 
 Set `DATABASE_URL` and `DIRECT_URL` in `.env.local`. The schema is `src/prisma/contract.prisma`.
 
@@ -43,7 +52,10 @@ certificate file ships with the server.
 3. `npm run db:preview`, then `npm run db:migrate` to apply it.
 
 Give every new model `@@rls`. Without it, anyone with the project's publishable key can read and
-change the table through Supabase's Data API.
+change the table through Supabase's Data API. Supabase also grants `anon` and `authenticated` every
+permission on a new table. Before applying its migration, add the `revokeApiRoles` step (copy it
+from `migrations/app/20261130T0952_add_users/migration.ts`), then regenerate the package with
+`node migrations/app/<folder>/migration.ts`.
 
 ## Learn More
 

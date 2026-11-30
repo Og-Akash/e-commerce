@@ -1,19 +1,23 @@
 import "server-only";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
-import {
-  createToken,
-  readToken,
-  SESSION_COOKIE,
-  SESSION_SECONDS,
-  adminConfig,
-  sameText,
-} from "./session";
+import { auth } from "@/auth";
 
+/** Admin access ends this long after the password was typed, used or not. */
+export const ADMIN_SESSION_SECONDS = 8 * 60 * 60;
+
+/** `auth` has just checked the role and session version in the database. */
 export const getAdmin = cache(async () => {
-  const email = readToken((await cookies()).get(SESSION_COOKIE)?.value);
-  return email ? { email } : null;
+  // reading a session re-encrypts it, which needs randomness and the clock, so
+  // wait for a real request and stay out of every prerender
+  await connection();
+  const session = await auth();
+  if (session?.user.role !== "admin") return null;
+  if (Date.now() - session.signedInAt > ADMIN_SESSION_SECONDS * 1000) {
+    return null;
+  }
+  return { id: session.user.id, email: session.user.email! };
 });
 
 /**
@@ -22,30 +26,4 @@ export const getAdmin = cache(async () => {
  */
 export async function requireAdmin() {
   return (await getAdmin()) ?? redirect("/admin/login");
-}
-
-const cookieOptions = {
-  httpOnly: true,
-  sameSite: "lax",
-  secure: process.env.NODE_ENV === "production",
-  path: "/admin",
-} as const;
-
-/** Starts a session if the credentials match. */
-export async function startSession(email: string, password: string) {
-  const config = adminConfig();
-  if (!config) return false;
-  // check both, so the time taken does not say which one was wrong
-  const emailMatches = sameText(email.trim().toLowerCase(), config.email);
-  const passwordMatches = sameText(password, config.password);
-  if (!emailMatches || !passwordMatches) return false;
-  (await cookies()).set(SESSION_COOKIE, createToken(config), {
-    ...cookieOptions,
-    maxAge: SESSION_SECONDS,
-  });
-  return true;
-}
-
-export async function endSession() {
-  (await cookies()).set(SESSION_COOKIE, "", { ...cookieOptions, maxAge: 0 });
 }

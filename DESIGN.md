@@ -139,14 +139,16 @@ for the home and product pages, starts with `PageShell`.
 | Account | `/login`, `/register`, `/account`, with `orders`, `orders/[id]`, `addresses`, `details` |
 | Information | `/delivery`, `/faq`, `/contact`, `/about`, `/privacy`, `/terms` |
 
-## The demo backend
+## What is real and what is a demo
 
-There is no server. `src/data/store.ts` holds the catalogue. The cart, accounts, orders and
-addresses are saved in `localStorage` through `src/lib/persisted.ts`.
+Accounts are real: NextAuth (`src/auth.ts`), the `users` table and server actions in
+`src/app/actions/account.ts`. The rest of the store is still a demo. `src/data/store.ts` holds the
+catalogue, and the cart, orders and addresses are saved in `localStorage` through
+`src/lib/persisted.ts`.
 
 | File in `src/lib` | A real store needs |
 | --- | --- |
-| `auth.ts` | Server-side authentication; every request for account data checked on the server |
+| `auth.ts` | Addresses saved on the server; email verification and password reset |
 | `payment.ts` | A payment provider's hosted fields or checkout; never handle card numbers |
 | `orders.ts`, `cart.ts` | Orders created on the server, with prices and stock worked out there |
 
@@ -183,8 +185,11 @@ It uses the same tokens, with these differences for a working screen:
 - **Validate on the server** with `formReader` in `forms.ts`.
 - **The store and the admin do not share data yet.** The store reads `src/data/store.ts` and
   `localStorage`. Until it reads the repository, keep the "Demo data" notice.
-- Credentials come from `.env.local` (see `.env.example`). The login limit is held in memory, so it
-  needs shared storage before running more than one instance.
+- **Nothing in the web app may create an admin or change a role.** Sign-up writes `customer`.
+  Admins are made only by `scripts/admin.mjs`. Don't add a route, action or form for it.
+- Admins and shoppers are rows in the `users` table. Admin access needs `role = admin` and a
+  password typed in the last 8 hours; both are checked on the server. Sign-in limits are held in
+  memory, so they need shared storage before running more than one instance.
 
 ## Not covered yet
 

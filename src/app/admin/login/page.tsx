@@ -6,7 +6,7 @@ import { AdminLoginForm } from "@/components/admin/login-form";
 import { Mark } from "@/components/shell/mark";
 import { store } from "@/data/store";
 import { getAdmin } from "@/lib/admin/auth";
-import { adminConfig, safeAdminPath } from "@/lib/admin/session";
+import { safeAdminPath } from "@/lib/admin/paths";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -16,14 +16,13 @@ async function SignIn({
   const next = safeAdminPath((await searchParams).next);
   if (await getAdmin()) redirect(next);
 
-  if (!adminConfig()) {
+  if (!process.env.AUTH_SECRET) {
     return (
       <div className="grid gap-3 rounded-xl bg-surface p-4">
-        <p className="font-medium">Admin sign-in is not set up.</p>
+        <p className="font-medium">Sign-in is not set up.</p>
         <p>
-          Set ADMIN_EMAIL, ADMIN_PASSWORD (12 characters or more) and
-          ADMIN_SESSION_SECRET (32 or more) in .env.local, then restart the
-          server. .env.example shows the format.
+          Set AUTH_SECRET in .env.local, then restart the server. .env.example
+          shows how to make one.
         </p>
       </div>
     );

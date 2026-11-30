@@ -17,6 +17,12 @@ enum OrderStatus {
   cancelled  = "cancelled"
 }
 
+enum UserRole {
+  @@type("pg/text@1")
+  customer = "customer"
+  admin    = "admin"
+}
+
 enum ProductStatus {
   @@type("pg/text@1")
   active = "active"
@@ -27,6 +33,31 @@ enum ShippingMethodId {
   @@type("pg/text@1")
   standard = "standard"
   express  = "express"
+}
+
+/// Anyone with an account. `name`, `email`, `emailVerified` and `image` are the
+/// fields NextAuth reads.
+model User {
+  id            Uuid               @id @default(sql`gen_random_uuid()`)
+  name          String?
+  /// Always lower case, so one address cannot make two accounts.
+  email         String             @unique
+  emailVerified DateTime?          @map("email_verified")
+  image         String?
+  /// A salted password hash, never a password. Empty without password sign-in.
+  passwordHash  String?            @map("password_hash")
+  /// The admin flag. The web app only ever writes "customer": an admin is made
+  /// with scripts/admin.mjs by someone who holds the database credentials.
+  role          UserRole           @default(customer)
+  /// Sign-ins carry this number. Raising it ends every session of the user.
+  sessionVersion Int               @default(0) @map("session_version")
+  createdAt     temporal.CreatedAt @map("created_at")
+  updatedAt     temporal.UpdatedAt @map("updated_at")
+  orders        Order[]
+
+  @@check(expression: sql`email = lower(email)`, name: "users_email_lower_case")
+  @@map("users")
+  @@rls
 }
 
 model Category {
@@ -98,6 +129,11 @@ model Courier {
 
 model Order {
   id             String           @id
+  /// The account that placed the order. Empty for a guest checkout. A user with
+  /// orders cannot be deleted.
+  userId         Uuid?            @map("user_id")
+  user           User?            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  // who to contact about this order, as typed at the time; guests have only this
   customerName   String           @map("customer_name")
   customerEmail  String           @map("customer_email")
   placedAt       DateTime         @default(now()) @map("placed_at")
@@ -134,6 +170,7 @@ model Order {
   @@index([placedAt])
   @@index([status, placedAt])
   @@index([customerEmail])
+  @@index([userId])
   @@index([courierId])
   @@check(expression: sql`subtotal >= 0 AND shipping >= 0 AND total = subtotal + shipping`, name: "orders_totals_add_up")
   @@check(expression: sql`(courier_id IS NOT NULL) = (status IN ('shipped', 'delivered'))`, name: "orders_courier_when_shipped")
