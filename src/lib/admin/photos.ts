@@ -7,7 +7,7 @@ import { bedroom, categories, closing, delivery, hero, products, type Photo } fr
 export const photoLibrary: Photo[] = [
   ...products.map((product) => product.image),
   ...categories.map((category) => category.image),
-  hero.image,
+  hero.feature.image,
   bedroom.image,
   delivery.image,
   closing.image,

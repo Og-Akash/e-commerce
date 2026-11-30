@@ -49,6 +49,7 @@ function SiteHeader({
   cartCount = 0,
   search,
   account,
+  accountIcon,
   className,
 }: {
   name: string
@@ -66,6 +67,8 @@ function SiteHeader({
   /** Icon links beside the cart. On a phone, search moves into the sheet. */
   search?: NavLink
   account?: NavLink
+  /** Replaces the person icon, for example with the user's picture. */
+  accountIcon?: ReactNode
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -174,7 +177,7 @@ function SiteHeader({
                 className: "max-[22.5rem]:hidden",
               })}
             >
-              <User aria-hidden />
+              {accountIcon ?? <User aria-hidden />}
             </Link>
           ) : null}
           {cartHref !== undefined ? (

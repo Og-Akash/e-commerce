@@ -4,21 +4,33 @@ import { useSession } from "next-auth/react";
 import { useLayoutEffect, useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
-import { updateProfileName } from "@/app/actions/account";
+import { updateProfile } from "@/app/actions/account";
 import type { User } from "@/lib/auth";
+import { avatarBySrc } from "@/lib/avatars";
 import { WithUser } from "./account-gate";
+import { AvatarPicker } from "./avatar-picker";
 
 export const Details = () => (
   <WithUser>{(user) => <Content key={user.email} user={user} />}</WithUser>
 );
 
 function Content({ user }: { user: User }) {
-  const [error, setError] = useState<string>();
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  // set only once another picture is picked
+  const [picked, setPicked] = useState<string>();
+  const avatar = picked ?? avatarBySrc(user.avatar)?.id ?? "";
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const { update } = useSession();
 
-  useLayoutEffect(() => () => setMessage(""), []);
+  // leaving the page drops the message and any picture that wasn't saved
+  useLayoutEffect(
+    () => () => {
+      setMessage("");
+      setPicked(undefined);
+    },
+    [],
+  );
 
   async function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -27,10 +39,10 @@ function Content({ user }: { user: User }) {
     setPending(true);
     setMessage("");
     try {
-      const result = await updateProfileName(name);
-      setError(result.errors?.name);
+      const result = await updateProfile(name, avatar);
+      setErrors(result.errors ?? {});
       setMessage(result.message ?? "");
-      // reads the session again, so the new name shows everywhere
+      // reads the session again, so the changes show everywhere
       if (result.ok) await update();
     } catch {
       setMessage("That didn’t go through. Try again.");
@@ -48,7 +60,7 @@ function Content({ user }: { user: User }) {
           name="name"
           autoComplete="name"
           defaultValue={user.name}
-          error={error}
+          error={errors.name}
         />
         <TextField
           label="Email"
@@ -56,6 +68,15 @@ function Content({ user }: { user: User }) {
           value={user.email}
           disabled
           description="The email identifies your account. It can’t be changed yet."
+        />
+        <AvatarPicker
+          name={user.name}
+          value={avatar}
+          onValueChange={(next) => {
+            setPicked(next);
+            setMessage("");
+          }}
+          error={errors.avatar}
         />
         <Button
           type="submit"

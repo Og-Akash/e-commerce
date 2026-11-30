@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { SiteHeader, type NavItem } from "@/components/store/site-header";
+import { UserAvatar } from "@/components/store/user-avatar";
 import { categories, mainAction, products, store } from "@/data/store";
 import { useUser } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
@@ -66,6 +67,11 @@ function HeaderView({ isHome }: { isHome: boolean }) {
         user
           ? { label: "Your account", href: "/account" }
           : { label: "Sign in", href: "/login" }
+      }
+      accountIcon={
+        user?.avatar ? (
+          <UserAvatar src={user.avatar} name={user.name} className="size-8" />
+        ) : undefined
       }
       onCartClick={openCart}
       cartCount={count}

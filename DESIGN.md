@@ -90,8 +90,11 @@ Components use roles, never hex values. Raw values appear only in the `--p-*` bl
 | `Modal` | `store/modal.tsx` |
 | `PageShell`, `Breadcrumbs`, `PageLoading` | `store/page-shell.tsx` |
 | `EmptyState` | `store/empty-state.tsx` |
+| `UserAvatar`, `AvatarPicker` | `store/user-avatar.tsx`, `account/avatar-picker.tsx` |
 | `OrderStatusBadge`, `OrderItems` | `store/order-status.tsx`, `store/order-items.tsx` |
 
+- **Avatars** are a fixed set, listed in `src/lib/avatars.ts`; there are no uploads. Like swatch
+  colours, their artwork is exempt from the colour rules. Without one, show the user's initial.
 - **Money** is an integer in minor units (`18900` is $189.00). Format it with `formatMoney`.
 - **Buttons:** one filled button per view. `secondary` and `outline` look the same. Touch targets
   are 44px or more.

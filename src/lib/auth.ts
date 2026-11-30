@@ -10,7 +10,12 @@
 import { useSession } from "next-auth/react";
 import { createPersistedStore } from "@/lib/persisted";
 
-export type User = { email: string; name: string };
+export type User = {
+  email: string;
+  name: string;
+  /** The chosen avatar's address, or null. */
+  avatar: string | null;
+};
 
 export type Address = {
   id: string;
@@ -26,7 +31,11 @@ export type Address = {
 export function useUser(): User | null {
   const user = useSession().data?.user;
   return user?.email
-    ? { email: user.email, name: user.name || user.email }
+    ? {
+        email: user.email,
+        name: user.name || user.email,
+        avatar: user.image ?? null,
+      }
     : null;
 }
 

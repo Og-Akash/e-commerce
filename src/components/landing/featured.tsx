@@ -2,9 +2,13 @@ import Link from "next/link";
 import { ProductTile } from "@/components/shop/product-tile";
 import { ProductGrid } from "@/components/store/product-card";
 import { buttonVariants } from "@/components/ui/button";
-import { products } from "@/data/store";
+import { hero, products } from "@/data/store";
 
 export function Featured() {
+  // the hero has just shown some products, so the grid shows others
+  const shown = products
+    .filter((product) => !hero.productIds.includes(product.id))
+    .slice(0, 4);
   return (
     <section aria-labelledby="featured-title" className="screen-section">
       <div className="page-wrap grid gap-8 sm:gap-12">
@@ -20,7 +24,7 @@ export function Featured() {
           </Link>
         </div>
         <ProductGrid>
-          {products.slice(0, 4).map((product) => (
+          {shown.map((product) => (
             <li key={product.id}>
               <ProductTile product={product} />
             </li>

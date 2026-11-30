@@ -28,12 +28,26 @@ encrypted JWT cookie). Set `AUTH_SECRET` in `.env.local` (see `.env.example`).
 Anyone can register at `/register`, which only ever creates a customer. **The web app has no way to
 create an admin.** From a trusted machine with the database credentials:
 
-- `npm run admin:create` makes a new admin, or promotes an existing account and replaces its
-  password.
+- `npm run admin:create` (the same as `node scripts/create-admin.mjs`) makes a new admin, or
+  promotes an existing account and replaces its password. It asks for the email and password in the
+  terminal.
 - `npm run admin:revoke` turns an admin back into a customer and signs them out everywhere.
 
 Then sign in at [http://localhost:3000/admin](http://localhost:3000/admin). Apart from sign-in, the
 admin still shows sample data held in memory; see the Admin section of `DESIGN.md`.
+
+## Profile pictures
+
+Signed-in users pick one of ten pictures at `/account/details`; there are no uploads. The files in
+`public/assets/avatars` are cut from `public/photos/avater-group-e-comm.png`. To cut them again after
+the sheet changes (needs Python 3 and Pillow: `pip install pillow`):
+
+```bash
+python3 scripts/cut-avatars.py
+```
+
+A saved choice is a file name, so keep each face in its place on the sheet. To add or move one,
+update `src/lib/avatars.ts` too.
 
 ## Database
 

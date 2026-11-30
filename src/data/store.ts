@@ -268,11 +268,18 @@ export const hero = {
   title: "Home goods for the bedroom and table",
   lead: "Lamps, throws, cushions and tableware to make a home comfortable. Prices from $18.",
   secondary: { label: "See categories", href: "/#categories" },
-  image: {
-    src: "/photos/photo-m61856012.jpg",
-    alt: "Striped cushions on a white bed beside a wall lamp and a bright window",
-    position: "50% 62%",
-  } satisfies Photo,
+  /** The large photograph. It links to this category. */
+  feature: {
+    category: "textiles" as CategoryId,
+    name: "Cushions and bedding",
+    image: {
+      src: "/photos/photo-m61856012.jpg",
+      alt: "Striped cushions on a white bed beside a wall lamp and a bright window",
+      position: "40% 50%",
+    } satisfies Photo,
+  },
+  /** The two beside it. The grid below the hero leaves these out. */
+  productIds: ["ceramic-table-lamp", "bowl-and-carafe"],
 };
 
 /** 12 to 40 words. `strong` is the part that turns to the accent colour. */

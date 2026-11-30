@@ -22,7 +22,7 @@ export const findSignInUser = (email: string) =>
 export const findSessionUser = (id: string) =>
   users()
     .where({ id })
-    .select("name", "email", "role", "sessionVersion")
+    .select("name", "email", "image", "role", "sessionVersion")
     .first();
 
 function isDuplicate(error: unknown) {
@@ -49,6 +49,11 @@ export async function createCustomer(
   }
 }
 
-export async function renameUser(id: string, name: string) {
-  await users().where({ id }).update({ name });
+/** `image` is the `src` of an avatar in lib/avatars.ts, or null for none. */
+export async function saveProfile(
+  id: string,
+  name: string,
+  image: string | null,
+) {
+  await users().where({ id }).update({ name, image });
 }

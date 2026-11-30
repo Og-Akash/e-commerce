@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { PageLoading } from "@/components/store/page-shell";
+import { UserAvatar } from "@/components/store/user-avatar";
 import { Button } from "@/components/ui/button";
 import { signOutCustomer } from "@/app/actions/account";
 import { useAuthReady, useUser, type User } from "@/lib/auth";
@@ -43,6 +44,10 @@ export function AccountGate({ children }: { children: ReactNode }) {
   return (
     <div className="page-wrap grid grid-cols-[minmax(0,1fr)] content-start gap-8 pt-8 pb-16 sm:pb-24 lg:grid-cols-12 lg:gap-6">
       <aside className="grid content-start gap-4 lg:col-span-3 lg:pr-6">
+        <div className="flex items-center gap-3">
+          <UserAvatar src={user.avatar} name={user.name} />
+          <p className="min-w-0 font-medium break-words">{user.name}</p>
+        </div>
         <nav aria-label="Account">
           <ul className="flex flex-wrap gap-2 lg:flex-col">
             {links.map((link) => {

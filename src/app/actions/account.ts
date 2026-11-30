@@ -7,6 +7,7 @@
 import { headers } from "next/headers";
 import { auth, signOut } from "@/auth";
 import type { ActionResult } from "@/lib/admin/types";
+import { avatarById } from "@/lib/avatars";
 import {
   isEmail,
   nameProblem,
@@ -15,7 +16,7 @@ import {
 } from "@/lib/credentials";
 import { passwordSignIn } from "@/lib/server/sign-in";
 import { clientAddress, takeAttempt } from "@/lib/server/throttle";
-import { createCustomer, renameUser } from "@/lib/server/users";
+import { createCustomer, saveProfile } from "@/lib/server/users";
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
@@ -68,15 +69,25 @@ export async function signOutCustomer() {
   await signOut({ redirect: false });
 }
 
-/** Changes the signed-in user's own name; the id comes from the session. */
-export async function updateProfileName(name: string): Promise<ActionResult> {
+/**
+ * Changes the signed-in user's own name and picture; the id comes from the
+ * session. The picture is sent as an id, and only a listed one is saved.
+ */
+export async function updateProfile(
+  name: string,
+  avatarId: string,
+): Promise<ActionResult> {
   const session = await auth();
   if (!session) {
     return { ok: false, message: "Your session ended. Sign in again." };
   }
   const wanted = text(name).trim();
+  const avatar = avatarById(text(avatarId));
+  const errors: Record<string, string> = {};
   const problem = nameProblem(wanted);
-  if (problem) return { ok: false, errors: { name: problem } };
-  await renameUser(session.user.id, wanted);
+  if (problem) errors.name = problem;
+  if (avatarId !== "" && !avatar) errors.avatar = "Choose one of the pictures.";
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  await saveProfile(session.user.id, wanted, avatar?.src ?? null);
   return { ok: true, message: "Profile saved." };
 }

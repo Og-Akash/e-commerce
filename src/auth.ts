@@ -8,6 +8,7 @@
 import "server-only";
 import NextAuth, { CredentialsSignin, type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import { avatarBySrc } from "@/lib/avatars";
 import { normaliseEmail, PASSWORD_MAX } from "@/lib/credentials";
 import { verifyPassword } from "@/lib/server/password";
 import {
@@ -102,6 +103,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
       token.name = account.name;
       token.email = account.email;
+      token.picture = account.image;
       token.role = account.role;
       return token;
     },
@@ -113,6 +115,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           id: token.sub!,
           name: token.name ?? "",
           email: token.email!,
+          image: avatarBySrc(token.picture)?.src ?? null,
           role: token.role as Role,
         },
       };
