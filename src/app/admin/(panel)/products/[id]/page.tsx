@@ -4,7 +4,6 @@ import { deleteProduct } from "@/app/admin/actions/catalogue";
 import { DeleteRecord } from "@/components/admin/form-parts";
 import { AdminHeader } from "@/components/admin/layout-parts";
 import { ProductForm } from "@/components/admin/record-forms";
-import { photoLibrary } from "@/lib/admin/photos";
 import { getProduct, listCategories } from "@/lib/admin/repository";
 
 export const metadata: Metadata = { title: "Edit product" };
@@ -29,7 +28,6 @@ export default async function EditProductPage({
         key={product.id}
         product={product}
         categories={categories.map(({ id, name }) => ({ id, name }))}
-        photos={photoLibrary}
       />
       <DeleteRecord
         key={`delete-${product.id}`}

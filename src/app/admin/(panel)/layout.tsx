@@ -57,11 +57,6 @@ export default function PanelLayout({ children }: LayoutProps<"/admin">) {
       </header>
       <main id="main" tabIndex={-1} className="min-w-0">
         <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] content-start gap-6 p-4 pb-16 sm:p-8 sm:pb-24">
-          <p className="rounded-xl bg-surface px-4 py-3 text-small">
-            <strong className="font-medium">Demo data.</strong> Changes are held
-            in server memory and reset on restart. The store doesn’t read or
-            write this data yet.
-          </p>
           {children}
         </div>
       </main>

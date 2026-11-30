@@ -8,6 +8,7 @@
  */
 import "server-only";
 import { database } from "@/prisma/db";
+import { isDuplicate } from "./db-errors";
 import { hashPassword } from "./password";
 
 const users = () => database().orm.public.User;
@@ -24,14 +25,6 @@ export const findSessionUser = (id: string) =>
     .where({ id })
     .select("name", "email", "image", "role", "sessionVersion")
     .first();
-
-function isDuplicate(error: unknown) {
-  for (let e = error; e instanceof Error; e = e.cause) {
-    if ((e as { sqlState?: string }).sqlState === "23505") return true;
-    if ((e as { code?: string }).code === "23505") return true;
-  }
-  return false;
-}
 
 /** Sign-up. It always makes a customer. False if the email is taken. */
 export async function createCustomer(

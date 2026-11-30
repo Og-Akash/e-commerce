@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { categories, products } from "@/data/store";
 import { formatMoney } from "@/lib/money";
+import { getCatalogue } from "@/lib/server/catalogue";
 
-export function Categories() {
+export async function Categories() {
+  const { categories, products } = await getCatalogue();
   return (
     <section
       id="categories"
@@ -17,11 +18,9 @@ export function Categories() {
         <ul className="grid gap-12 md:grid-cols-3 md:gap-6">
           {categories.map((category) => {
             // the "from" price is worked out, so it cannot disagree with the grid
-            const from = Math.min(
-              ...products
-                .filter((product) => product.category === category.id)
-                .map((product) => product.price),
-            );
+            const prices = products
+              .filter((product) => product.category === category.id)
+              .map((product) => product.price);
             return (
               <li key={category.id}>
                 <Link
@@ -42,9 +41,11 @@ export function Categories() {
                     <span className="text-title font-medium underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-150 group-hover:decoration-current">
                       {category.name}
                     </span>
-                    <span className="tabular-nums">
-                      From {formatMoney(from)}
-                    </span>
+                    {prices.length > 0 ? (
+                      <span className="tabular-nums">
+                        From {formatMoney(Math.min(...prices))}
+                      </span>
+                    ) : null}
                     <span className="w-full text-small text-muted-foreground">
                       {category.description}
                     </span>

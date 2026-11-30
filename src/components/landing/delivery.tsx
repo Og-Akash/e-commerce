@@ -3,9 +3,12 @@ import Link from "next/link";
 import { SpecList } from "@/components/store/spec-list";
 import { buttonVariants } from "@/components/ui/button";
 import { delivery } from "@/data/store";
+import { deliveryTerms } from "@/lib/delivery-terms";
+import { getShipping } from "@/lib/server/catalogue";
 
 /** The one brand-colour band on the page. */
-export function Delivery() {
+export async function Delivery() {
+  const terms = deliveryTerms(await getShipping());
   return (
     <section
       id="delivery"
@@ -18,7 +21,7 @@ export function Delivery() {
             {delivery.title}
           </h2>
           <p className="max-w-[48ch] text-lead">{delivery.lead}</p>
-          <SpecList items={delivery.details} />
+          <SpecList items={terms} />
           <Link
             href="/delivery"
             className={buttonVariants({

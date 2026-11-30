@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { CartDrawer } from "@/components/store/cart-drawer";
+import { useStoreData } from "./store-data";
 import {
   addToCart,
   removeFromCart,
@@ -33,16 +34,18 @@ export function useCartUI() {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const { items, subtotal } = useCart();
+  const { products, shipping } = useStoreData();
 
   const value = useMemo<CartUI>(
     () => ({
       openCart: () => setOpen(true),
       add: (productId, quantity) => {
-        addToCart(productId, quantity);
+        const product = products.find((candidate) => candidate.id === productId);
+        if (product) addToCart(product, quantity);
         setOpen(true);
       },
     }),
-    [],
+    [products],
   );
 
   return (
@@ -52,7 +55,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         open={open}
         onOpenChange={setOpen}
         items={items}
-        shipping={shippingCost("standard", subtotal)}
+        shipping={shippingCost(shipping, "standard", subtotal)}
         onQuantityChange={setQuantity}
         onRemove={removeFromCart}
       />

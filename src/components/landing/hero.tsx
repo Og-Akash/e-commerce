@@ -3,39 +3,13 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { buttonVariants } from "@/components/ui/button";
-import {
-  hero,
-  mainAction,
-  products,
-  shipping,
-  type Photo,
-} from "@/data/store";
+import { hero, mainAction, type Photo } from "@/data/store";
+import { heroPicks } from "@/lib/hero-picks";
 import { formatMoney } from "@/lib/money";
+import { getCatalogue, getShipping } from "@/lib/server/catalogue";
 import { cn } from "@/lib/utils";
 
 const step = (n: number) => ({ "--enter-step": n }) as CSSProperties;
-
-// worked out, so the hero cannot disagree with the product pages or checkout
-const featureFrom = Math.min(
-  ...products
-    .filter((product) => product.category === hero.feature.category)
-    .map((product) => product.price),
-);
-const picks = hero.productIds.flatMap(
-  (id) => products.find((product) => product.id === id) ?? [],
-);
-const express = shipping.methods.find((method) => method.id === "express");
-
-const perks = [
-  {
-    icon: Truck,
-    title: "Free standard delivery",
-    detail: `On orders from ${formatMoney(shipping.freeFrom)}`,
-  },
-  ...(express
-    ? [{ icon: Zap, title: express.name, detail: `In ${express.time}` }]
-    : []),
-];
 
 /** A photograph that opens what it shows, with its name and price below. */
 function Tile({
@@ -50,7 +24,7 @@ function Tile({
   href: string;
   image: Photo;
   name: string;
-  price: string;
+  price?: string;
   sizes: string;
   main?: boolean;
   className?: string;
@@ -84,7 +58,9 @@ function Tile({
         <span className="font-medium underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-150 group-hover:decoration-current">
           {name}
         </span>
-        <span className="shrink-0 tabular-nums">{price}</span>
+        {price ? (
+          <span className="shrink-0 tabular-nums">{price}</span>
+        ) : null}
       </span>
     </Link>
   );
@@ -94,7 +70,31 @@ function Tile({
  * Words on the left, three things to buy on the right: one photograph for each
  * category. From 1024px it fills the first screen; below that it stacks.
  */
-export function Hero() {
+export async function Hero() {
+  const [{ categories, products }, shipping] = await Promise.all([
+    getCatalogue(),
+    getShipping(),
+  ]);
+  // prices are worked out, so the hero cannot disagree with the shop
+  const lowest = (list: { price: number }[]) =>
+    list.length > 0
+      ? formatMoney(Math.min(...list.map((product) => product.price)))
+      : undefined;
+  const cheapest = lowest(products);
+  const feature = categories.find((c) => c.id === hero.feature.category);
+  const featureFrom = lowest(
+    products.filter((product) => product.category === feature?.id),
+  );
+  const express = shipping.methods[1];
+  const perks = [
+    {
+      icon: Truck,
+      title: "Free standard delivery",
+      detail: `On orders from ${formatMoney(shipping.freeFrom)}`,
+    },
+    { icon: Zap, title: express.name, detail: `In ${express.time}` },
+  ];
+
   return (
     <section
       aria-labelledby="hero-title"
@@ -105,7 +105,10 @@ export function Hero() {
           <h1 id="hero-title" className="enter-title max-w-[16ch] text-h1">
             {hero.title}
           </h1>
-          <p className="enter-follow max-w-[40ch] text-lead">{hero.lead}</p>
+          <p className="enter-follow max-w-[40ch] text-lead">
+            {hero.lead}
+            {cheapest ? ` Prices from ${cheapest}.` : null}
+          </p>
           <div
             className="enter-follow flex flex-col gap-3 sm:flex-row sm:flex-wrap"
             style={step(1)}
@@ -145,14 +148,14 @@ export function Hero() {
       <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:h-[36rem] sm:grid-cols-5 sm:grid-rows-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-4 lg:col-span-7 lg:h-auto lg:min-h-0 lg:gap-6">
         <Tile
           main
-          href={`/shop?category=${hero.feature.category}`}
+          href={feature ? `/shop?category=${feature.id}` : "/shop"}
           image={hero.feature.image}
           name={hero.feature.name}
-          price={`From ${formatMoney(featureFrom)}`}
+          price={featureFrom ? `From ${featureFrom}` : undefined}
           sizes="(min-width: 640px) 80vw, 100vw"
           className="col-span-2 sm:col-span-3 sm:row-span-2"
         />
-        {picks.map((product) => (
+        {heroPicks(products).map((product) => (
           <Tile
             key={product.id}
             href={`/products/${product.id}`}

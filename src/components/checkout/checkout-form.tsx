@@ -19,7 +19,7 @@ import { OrderSummary } from "@/components/store/order-summary";
 import { PageLoading } from "@/components/store/page-shell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
-import { shipping } from "@/data/store";
+import { useStoreData } from "@/components/shell/store-data";
 import {
   saveAddress,
   useAddresses,
@@ -73,6 +73,7 @@ type Draft = {
 function CheckoutForm({ user }: { user: User | null }) {
   const router = useRouter();
   const { items, subtotal } = useCart();
+  const { shipping } = useStoreData();
   const saved = useAddresses(user?.email);
 
   const [savedId, setSavedId] = useState(saved[0]?.id ?? "new");
@@ -118,7 +119,7 @@ function CheckoutForm({ user }: { user: User | null }) {
     );
   }
 
-  const cost = shippingCost(delivery, subtotal);
+  const cost = shippingCost(shipping, delivery, subtotal);
   const total = subtotal + cost;
   const method = paymentMethods.find((option) => option.id === payment)!;
   const selectedAddress = saved.find((address) => address.id === savedId);
@@ -126,7 +127,7 @@ function CheckoutForm({ user }: { user: User | null }) {
   function finish(draft: Draft, paidWith: string) {
     setProcessing(true);
     timer.current = window.setTimeout(() => {
-      const price = shippingCost(delivery, draft.subtotal);
+      const price = shippingCost(shipping, delivery, draft.subtotal);
       const id = placeOrder({
         email: draft.email,
         items: draft.items,
@@ -266,7 +267,7 @@ function CheckoutForm({ user }: { user: User | null }) {
             value={delivery}
             onValueChange={setDelivery}
             choices={shipping.methods.map((option) => {
-              const price = shippingCost(option.id, subtotal);
+              const price = shippingCost(shipping, option.id, subtotal);
               return {
                 value: option.id,
                 label: option.name,

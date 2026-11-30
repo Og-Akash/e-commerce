@@ -2,12 +2,15 @@ import Link from "next/link";
 import { ProductTile } from "@/components/shop/product-tile";
 import { ProductGrid } from "@/components/store/product-card";
 import { buttonVariants } from "@/components/ui/button";
-import { hero, products } from "@/data/store";
+import { heroPicks } from "@/lib/hero-picks";
+import { getCatalogue } from "@/lib/server/catalogue";
 
-export function Featured() {
+export async function Featured() {
+  const { products } = await getCatalogue();
   // the hero has just shown some products, so the grid shows others
+  const picks = heroPicks(products);
   const shown = products
-    .filter((product) => !hero.productIds.includes(product.id))
+    .filter((product) => !picks.includes(product))
     .slice(0, 4);
   return (
     <section aria-labelledby="featured-title" className="screen-section">

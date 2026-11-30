@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
 type Point = { label: string; tick: string; revenue: number; orders: number };
 
 const axisMoney = (minor: number) =>
-  new Intl.NumberFormat("en-US", {
+  new Intl.NumberFormat("en-IN", {
     style: "currency",
-    currency: "USD",
+    currency: "INR",
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(minor / 100);

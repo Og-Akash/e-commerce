@@ -5,14 +5,14 @@ import Link from "next/link";
 import { useLayoutEffect, useState } from "react";
 import { OrderDetailBody } from "@/components/checkout/order-summary-detail";
 import { useCartUI } from "@/components/shell/cart-provider";
+import { useStoreData } from "@/components/shell/store-data";
 import { EmptyState } from "@/components/store/empty-state";
 import { Modal } from "@/components/store/modal";
 import { OrderStatusBadge } from "@/components/store/order-status";
 import { Breadcrumbs } from "@/components/store/page-shell";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { products } from "@/data/store";
 import type { User } from "@/lib/auth";
-import { addToCart, maxQuantity } from "@/lib/cart";
+import { addToCart } from "@/lib/cart";
 import { cancelOrder, formatDate, useOrder, type Order } from "@/lib/orders";
 import { cn } from "@/lib/utils";
 import { WithUser } from "./account-gate";
@@ -54,6 +54,7 @@ function Progress({ status }: { status: Order["status"] }) {
 function Content({ id, user }: { id: string; user: User }) {
   const order = useOrder(id);
   const { openCart } = useCartUI();
+  const { products } = useStoreData();
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -83,11 +84,13 @@ function Content({ id, user }: { id: string; user: User }) {
   }
 
   function buyAgain() {
-    const available = order!.items.filter((item) => {
+    const available = order!.items.flatMap((item) => {
       const product = products.find((p) => p.id === item.id);
-      return product && maxQuantity(product) > 0;
+      return product && product.max > 0
+        ? [{ product, quantity: item.quantity }]
+        : [];
     });
-    available.forEach((item) => addToCart(item.id, item.quantity));
+    available.forEach((line) => addToCart(line.product, line.quantity));
     const skipped = order!.items.length - available.length;
     setMessage(
       skipped > 0

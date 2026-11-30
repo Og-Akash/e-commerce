@@ -1,20 +1,11 @@
 import Link from "next/link";
-import { categories, store } from "@/data/store";
+import { store } from "@/data/store";
+import { getCatalogue } from "@/lib/server/catalogue";
 import credits from "../../../public/photos/credits.json";
 import { Mark } from "./mark";
 import { Newsletter } from "./newsletter";
 
-const columns = [
-  {
-    title: "Shop",
-    links: [
-      { label: "All products", href: "/shop" },
-      ...categories.map((category) => ({
-        label: category.name,
-        href: `/shop?category=${category.id}`,
-      })),
-    ],
-  },
+const otherColumns = [
   {
     title: "Help",
     links: [
@@ -34,7 +25,21 @@ const columns = [
   },
 ] as const;
 
-export function StoreFooter() {
+export async function StoreFooter() {
+  const { categories } = await getCatalogue();
+  const columns = [
+    {
+      title: "Shop",
+      links: [
+        { label: "All products", href: "/shop" },
+        ...categories.map((category) => ({
+          label: category.name,
+          href: `/shop?category=${category.id}`,
+        })),
+      ],
+    },
+    ...otherColumns,
+  ];
   return (
     <footer className="ground-surface">
       <div className="page-wrap grid grid-cols-2 gap-x-6 gap-y-10 py-16 sm:grid-cols-3 lg:grid-cols-12">

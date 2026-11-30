@@ -1,6 +1,6 @@
-/** Shapes the admin works with. The database tables will follow these. */
+/** Shapes the admin works with. */
 import type { CartItem } from "@/components/store/cart-line";
-import type { Photo } from "@/data/store";
+import type { Photo, Shipping } from "@/data/store";
 import type { Address } from "@/lib/auth";
 import type { ShippingId } from "@/lib/cart";
 import type { Money } from "@/lib/money";
@@ -71,10 +71,7 @@ export type AdminOrder = {
   history: { status: OrderStatus; at: string }[];
 };
 
-export type DeliverySettings = {
-  freeFrom: Money;
-  methods: { id: ShippingId; name: string; time: string; price: Money }[];
-};
+export type DeliverySettings = Shipping;
 
 /** What a form action sends back. A redirect sends nothing. */
 export type ActionResult = {

@@ -2,38 +2,65 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { BuyBox } from "@/components/shop/buy-box";
 import { ProductTile } from "@/components/shop/product-tile";
-import { Breadcrumbs } from "@/components/store/page-shell";
+import { Breadcrumbs, PageLoading } from "@/components/store/page-shell";
 import { Price } from "@/components/store/price";
 import { ProductGrid } from "@/components/store/product-card";
 import { SpecList } from "@/components/store/spec-list";
 import { StockStatus } from "@/components/store/stock-status";
-import { categories, products, shipping } from "@/data/store";
 import { formatMoney } from "@/lib/money";
+import { getCatalogue, getShipping } from "@/lib/server/catalogue";
 
-const findProduct = (slug: string) =>
-  products.find((product) => product.id === slug);
+async function findProduct(slug: string) {
+  const { products } = await getCatalogue();
+  return products.find((product) => product.id === slug);
+}
 
-export function generateStaticParams() {
-  return products.map((product) => ({ slug: product.id }));
+/**
+ * Products on sale at build time are prepared then; later ones on first visit.
+ * The build needs at least one entry, so an empty shop gets a stand-in that
+ * shows "not found".
+ */
+export async function generateStaticParams() {
+  const { products } = await getCatalogue();
+  return products.length > 0
+    ? products.map((product) => ({ slug: product.id }))
+    : [{ slug: "no-products-yet" }];
 }
 
 export async function generateMetadata({
   params,
 }: PageProps<"/products/[slug]">): Promise<Metadata> {
-  const product = findProduct((await params).slug);
+  const product = await findProduct((await params).slug);
   return product
     ? { title: product.name, description: product.description }
     : { title: "Product not found" };
 }
 
-export default async function ProductPage({
+/**
+ * The address is read inside the boundary, so that a product added after the
+ * build can be rendered on its first visit.
+ */
+export default function ProductPage({ params }: PageProps<"/products/[slug]">) {
+  return (
+    <Suspense fallback={<PageLoading label="Loading the product" />}>
+      <ProductDetails params={params} />
+    </Suspense>
+  );
+}
+
+async function ProductDetails({
   params,
-}: PageProps<"/products/[slug]">) {
-  const product = findProduct((await params).slug);
+}: Pick<PageProps<"/products/[slug]">, "params">) {
+  const product = await findProduct((await params).slug);
   if (!product) notFound();
 
+  const [{ categories, products }, shipping] = await Promise.all([
+    getCatalogue(),
+    getShipping(),
+  ]);
   const category = categories.find((c) => c.id === product.category)!;
   const others = products.filter((other) => other.id !== product.id);
   // same category first, topped up from the rest

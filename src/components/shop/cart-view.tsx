@@ -4,9 +4,9 @@ import Link from "next/link";
 import { CartLine } from "@/components/store/cart-line";
 import { EmptyState } from "@/components/store/empty-state";
 import { OrderSummary } from "@/components/store/order-summary";
+import { useStoreData } from "@/components/shell/store-data";
 import { PageLoading } from "@/components/store/page-shell";
 import { buttonVariants } from "@/components/ui/button";
-import { shipping } from "@/data/store";
 import { removeFromCart, setQuantity, shippingCost, useCart } from "@/lib/cart";
 import { formatMoney } from "@/lib/money";
 import { useHydrated } from "@/lib/persisted";
@@ -14,6 +14,7 @@ import { useHydrated } from "@/lib/persisted";
 export function CartView() {
   const hydrated = useHydrated();
   const { items, subtotal } = useCart();
+  const { shipping } = useStoreData();
 
   if (!hydrated) return <PageLoading label="Loading your cart" />;
 
@@ -45,7 +46,7 @@ export function CartView() {
       </ul>
       <OrderSummary
         subtotal={subtotal}
-        shipping={shippingCost("standard", subtotal)}
+        shipping={shippingCost(shipping, "standard", subtotal)}
       >
         <p className="text-small">
           {short > 0

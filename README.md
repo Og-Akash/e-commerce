@@ -33,8 +33,41 @@ create an admin.** From a trusted machine with the database credentials:
   terminal.
 - `npm run admin:revoke` turns an admin back into a customer and signs them out everywhere.
 
-Then sign in at [http://localhost:3000/admin](http://localhost:3000/admin). Apart from sign-in, the
-admin still shows sample data held in memory; see the Admin section of `DESIGN.md`.
+Then sign in at [http://localhost:3000/admin](http://localhost:3000/admin).
+
+## Catalogue
+
+Products, categories, couriers and delivery rates live in the database, and the shop reads them. On
+a new database, after the migrations:
+
+```bash
+npm run db:seed         # 3 categories, 60 products and the delivery rates
+npm run storage:setup   # the Supabase Storage bucket for uploaded pictures
+```
+
+Seeding only adds what is missing, so it is safe to repeat: your edits stay, nothing is deleted, and
+a seeded product you deleted comes back. The goods are made up (`scripts/seed-data.mjs`) and their
+pictures are licensed stand-ins. `next build` reads the catalogue, so it needs the database too. A
+change made in the admin shows the next time a shop page is loaded (a tab that is already open can
+keep what it has for a few minutes); one made straight in the database takes a few minutes. The
+first of these relies on `cache-handler.cjs`, which works round a Next.js bug explained in that file.
+
+## Picture uploads
+
+Adding a product or category in the admin uploads its picture to Supabase Storage. Set these in
+`.env.local`, then restart the server (see `.env.example`):
+
+- `SUPABASE_URL`: the project's address.
+- `SUPABASE_SECRET_KEY`: from Project Settings, API Keys. **It can do anything in the project.** Only
+  the server reads it. Never commit it or give it a `NEXT_PUBLIC_` name.
+
+Set `SUPABASE_URL` before building: Next.js reads it then to allow pictures from that address.
+
+A picture must be JPEG, PNG or WebP, 4 MB at most, and 500 to 8000 pixels on each side. The server
+reads the file itself rather than trusting its name, refuses animated and damaged files, and saves a
+new WebP copy no larger than 2000 pixels, without the original's location or camera data. The limits
+are in `src/lib/images.ts`; after changing the size limit, run `npm run storage:setup` again and
+check `serverActions.bodySizeLimit` in `next.config.ts`.
 
 ## Profile pictures
 
