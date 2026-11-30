@@ -5,7 +5,7 @@
  * server checks the session again for anything that matters. Sign-in is in
  * src/auth.ts and src/app/actions/account.ts.
  *
- * Saved addresses are still demo data kept in this browser.
+ * Saved addresses are still kept only in this browser.
  */
 import { useSession } from "next-auth/react";
 import { createPersistedStore } from "@/lib/persisted";

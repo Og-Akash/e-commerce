@@ -4,9 +4,9 @@ import type { Photo, Shipping } from "@/data/store";
 import type { Address } from "@/lib/auth";
 import type { ShippingId } from "@/lib/cart";
 import type { Money } from "@/lib/money";
-import type { OrderStatus } from "@/lib/orders";
+import type { OrderStatus, PaymentStatus } from "@/lib/orders";
 
-export type { OrderStatus, ShippingId };
+export type { OrderStatus, PaymentStatus, ShippingId };
 
 export type AdminCategory = {
   id: string;
@@ -55,7 +55,7 @@ export type Shipment = {
 
 export type AdminOrder = {
   id: string;
-  customer: { name: string; email: string };
+  customer: { name: string; email: string; phone: string };
   /** ISO date and time */
   placedAt: string;
   status: OrderStatus;
@@ -67,6 +67,9 @@ export type AdminOrder = {
   deliveryMethod: ShippingId;
   address: Address;
   payment: string;
+  paymentStatus: PaymentStatus;
+  /** Cashfree's payment id. */
+  paymentRef?: string;
   shipment?: Shipment;
   history: { status: OrderStatus; at: string }[];
 };

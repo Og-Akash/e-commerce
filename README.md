@@ -52,6 +52,32 @@ change made in the admin shows the next time a shop page is loaded (a tab that i
 keep what it has for a few minutes); one made straight in the database takes a few minutes. The
 first of these relies on `cache-handler.cjs`, which works round a Next.js bug explained in that file.
 
+## Payments
+
+Checkout takes payment on Cashfree's page. Set these in `.env.local`, then restart the server:
+
+- `CASHFREE_APP_ID` and `CASHFREE_SECRET_KEY`: from the Cashfree dashboard, under Developers, API
+  Keys, in the test environment.
+- `CASHFREE_ENV`: `sandbox`. Only the exact word `production` takes real money, with production keys.
+
+Like the Supabase settings, set them before `next build`. When deployed, also set `APP_URL` to the
+site's https address. Cashfree will only open its checkout from a domain it has approved
+(Developers, Whitelisting), which can take a day.
+
+How an order is paid:
+
+1. The server reads prices and stock from the database, takes the stock, saves an unpaid order and
+   opens it at Cashfree. Nothing the browser says about money is trusted.
+2. The shopper pays on Cashfree's page and is sent back to `/order-confirmation`.
+3. The server asks Cashfree whether the order is `PAID`, and checks the amount. Only that marks it
+   paid. The webhook, `/api/payments/cashfree/webhook`, makes the server ask even if the shopper
+   never comes back. Cashfree can't reach `localhost`, so on your own machine only the return does,
+   or **Check payment** on the order in the admin.
+
+An unpaid order holds its stock for 30 minutes. Expired ones are released when the next checkout
+starts. Refunds are made in Cashfree's dashboard: cancelling a paid order puts the stock back and
+marks it "refund due" until an admin marks it refunded.
+
 ## Picture uploads
 
 Adding a product or category in the admin uploads its picture to Supabase Storage. Set these in

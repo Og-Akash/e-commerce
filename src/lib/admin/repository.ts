@@ -8,6 +8,7 @@
 import "server-only";
 import { countries } from "@/data/store";
 import { isDuplicate, isStillReferenced } from "@/lib/server/db-errors";
+import { abandonOrder, closeOrder, settlePayment } from "@/lib/server/orders";
 import { photoColumns, photoOf, specsOf } from "@/lib/server/rows";
 import { database } from "@/prisma/db";
 import { requireAdmin } from "./auth";
@@ -304,7 +305,11 @@ async function readOrders(id?: string): Promise<AdminOrder[]> {
 
   return rows.map((row) => ({
     id: row.id,
-    customer: { name: row.customerName, email: row.customerEmail },
+    customer: {
+      name: row.customerName,
+      email: row.customerEmail,
+      phone: row.customerPhone,
+    },
     placedAt: row.placedAt.toISOString(),
     status: row.status,
     items: row.items.map((item) => ({
@@ -330,6 +335,8 @@ async function readOrders(id?: string): Promise<AdminOrder[]> {
       country: row.country || countries[0],
     },
     payment: row.payment,
+    paymentStatus: row.paymentStatus,
+    paymentRef: row.paymentRef ?? undefined,
     // the database keeps these four all set or all empty
     shipment: row.courierId
       ? {
@@ -366,6 +373,9 @@ export async function shipOrder(
     if (order?.status !== "processing") {
       return { error: "Only an order that is processing can be shipped." };
     }
+    if (order.paymentStatus !== "paid") {
+      return { error: "This order isn’t paid, so it can’t be shipped." };
+    }
     const courier = await Courier.first({ id: courierId });
     if (!courier?.active || !courier.methods.includes(order.deliveryMethod)) {
       return { error: "That courier can’t take this order." };
@@ -385,30 +395,60 @@ export async function shipOrder(
   });
 }
 
-async function move(
-  id: string,
-  from: AdminOrder["status"],
-  to: "delivered" | "cancelled",
-  refusal: string,
-): Promise<Written> {
+/** shipped → delivered */
+export async function deliverOrder(id: string): Promise<Written> {
   const db = await open();
   return db.transaction(async (tx): Promise<Written> => {
     const { Order, OrderEvent } = tx.orm.public;
     const order = await Order.where({ id }).forUpdate().first();
-    if (order?.status !== from) return { error: refusal };
-    await Order.where({ id }).update({ status: to });
-    await OrderEvent.create({ orderId: id, status: to });
+    if (order?.status !== "shipped") {
+      return { error: "Only a shipped order can be marked as delivered." };
+    }
+    await Order.where({ id }).update({ status: "delivered" });
+    await OrderEvent.create({ orderId: id, status: "delivered" });
     return { id };
   });
 }
 
-/** shipped → delivered */
-export const deliverOrder = (id: string) =>
-  move(id, "shipped", "delivered", "Only a shipped order can be marked as delivered.");
+/**
+ * processing → cancelled, and the stock goes back. An unpaid order is first
+ * closed at Cashfree; a paid one is marked as owing a refund.
+ */
+export async function cancelOrder(id: string): Promise<Written> {
+  const db = await open();
+  const order = await db.orm.public.Order.first({ id });
+  const done =
+    order?.paymentStatus === "pending"
+      ? await abandonOrder(id)
+      : await closeOrder(id);
+  return done
+    ? { id }
+    : {
+        error:
+          "Only an order that is processing can be cancelled. If it was just paid, reload and check it.",
+      };
+}
 
-/** processing → cancelled */
-export const cancelOrder = (id: string) =>
-  move(id, "processing", "cancelled", "Only an order that is processing can be cancelled.");
+/** Asks Cashfree about an unpaid order. */
+export async function checkPayment(id: string): Promise<Written> {
+  await open();
+  await settlePayment(id);
+  return { id };
+}
+
+/** After the money has been returned from Cashfree's dashboard. */
+export async function markRefunded(id: string): Promise<Written> {
+  const db = await open();
+  return db.transaction(async (tx): Promise<Written> => {
+    const { Order } = tx.orm.public;
+    const order = await Order.where({ id }).forUpdate().first();
+    if (order?.paymentStatus !== "refund_due") {
+      return { error: "No refund is due on this order." };
+    }
+    await Order.where({ id }).update({ paymentStatus: "refunded" });
+    return { id };
+  });
+}
 
 /* Delivery settings */
 

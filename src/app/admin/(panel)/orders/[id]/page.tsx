@@ -42,7 +42,12 @@ export default async function OrderPage({
         title={`Order ${order.id}`}
         crumbs={[{ label: "Orders", href: "/admin/orders" }]}
         lead={`Placed on ${formatDayTime(order.placedAt)}`}
-        action={<OrderStatusBadge status={order.status} />}
+        action={
+          <OrderStatusBadge
+            status={order.status}
+            payment={order.paymentStatus}
+          />
+        }
       />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid gap-6">
@@ -55,6 +60,7 @@ export default async function OrderPage({
               items={[
                 { term: "Name", value: order.customer.name },
                 { term: "Email", value: order.customer.email },
+                { term: "Mobile", value: order.customer.phone || "None" },
                 {
                   term: "Address",
                   value: [
@@ -69,6 +75,9 @@ export default async function OrderPage({
                 },
                 { term: "Delivery", value: method.name },
                 { term: "Payment", value: order.payment },
+                ...(order.paymentRef
+                  ? [{ term: "Cashfree payment ID", value: order.paymentRef }]
+                  : []),
               ]}
             />
           </Panel>
@@ -80,6 +89,7 @@ export default async function OrderPage({
               key={order.id}
               id={order.id}
               status={order.status}
+              payment={order.paymentStatus}
               couriers={couriers
                 .filter(
                   (c) => c.active && c.methods.includes(order.deliveryMethod),

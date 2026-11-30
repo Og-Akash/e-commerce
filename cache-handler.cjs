@@ -37,8 +37,9 @@ module.exports = {
   },
 
   updateTags(tags, durations) {
-    // with durations the old entry may still be served while a new one is made
-    if (!durations) {
+    // updateTag, and revalidateTag with { expire: 0 }, drop the old entry at
+    // once; longer durations let it be served while a new one is made
+    if (!durations || durations.expire === 0) {
       const now = entryClock();
       for (const tag of tags) clearedAt.set(tag, now);
     }

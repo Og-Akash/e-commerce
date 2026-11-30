@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'ecc47886ac9017023df8b094ff0f2220ed5cda1c1df6d46c172061bdd99d71eb'>;
+  StorageHashBase<'fb400b0e62ecd494b395d58ee4ddf5697c08cd98b7063eefc21a9b39534d02d5'>;
 export type ExecutionHash =
   ExecutionHashBase<'9489946ef9cbdaaeb6f00735bdc7217028ccd6649166c7601f8c523a1f252e50'>;
 export type ProfileHash =
@@ -290,6 +290,10 @@ type FieldTypeOverrides = {
           readonly output: 'standard' | 'express';
           readonly input: 'standard' | 'express';
         };
+        readonly paymentStatus: {
+          readonly output: 'pending' | 'paid' | 'failed' | 'refund_due' | 'refunded';
+          readonly input: 'pending' | 'paid' | 'failed' | 'refund_due' | 'refunded';
+        };
         readonly status: {
           readonly output: 'processing' | 'shipped' | 'delivered' | 'cancelled';
           readonly input: 'processing' | 'shipped' | 'delivered' | 'cancelled';
@@ -356,6 +360,10 @@ type ColumnTypeOverrides = {
       readonly delivery_method: {
         readonly output: 'standard' | 'express';
         readonly input: 'standard' | 'express';
+      };
+      readonly payment_status: {
+        readonly output: 'pending' | 'paid' | 'failed' | 'refund_due' | 'refunded';
+        readonly input: 'pending' | 'paid' | 'failed' | 'refund_due' | 'refunded';
       };
       readonly status: {
         readonly output: 'processing' | 'shipped' | 'delivered' | 'cancelled';
@@ -438,9 +446,13 @@ export namespace Models {
     courierName: FieldOutputTypes['public']['Order']['courierName'];
     customerEmail: FieldOutputTypes['public']['Order']['customerEmail'];
     customerName: FieldOutputTypes['public']['Order']['customerName'];
+    customerPhone: FieldOutputTypes['public']['Order']['customerPhone'];
     deliveryMethod: FieldOutputTypes['public']['Order']['deliveryMethod'];
     id: FieldOutputTypes['public']['Order']['id'];
     payment: FieldOutputTypes['public']['Order']['payment'];
+    paymentExpiresAt: FieldOutputTypes['public']['Order']['paymentExpiresAt'];
+    paymentRef: FieldOutputTypes['public']['Order']['paymentRef'];
+    paymentStatus: FieldOutputTypes['public']['Order']['paymentStatus'];
     placedAt: FieldOutputTypes['public']['Order']['placedAt'];
     postcode: FieldOutputTypes['public']['Order']['postcode'];
     region: FieldOutputTypes['public']['Order']['region'];
@@ -983,6 +995,16 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly customer_phone: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', ''>;
+                  };
+                  readonly many: false;
+                };
                 readonly delivery_method: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -999,6 +1021,29 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly payment_expires_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly payment_ref: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly payment_status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'pending'>;
+                  };
                   readonly many: false;
                 };
                 readonly placed_at: {
@@ -1088,6 +1133,12 @@ type ContractBase = Omit<
                   readonly name: 'orders_customer_email_idx_6cec50bc';
                   readonly prefix: 'orders_customer_email_idx';
                   readonly columns: readonly ['customer_email'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'orders_payment_status_payment_expires_at_idx_dfb83631';
+                  readonly prefix: 'orders_payment_status_payment_expires_at_idx';
+                  readonly columns: readonly ['payment_status', 'payment_expires_at'];
                   readonly unique: false;
                 },
                 {
@@ -1362,6 +1413,10 @@ type ContractBase = Omit<
             readonly OrderStatus: {
               readonly kind: 'valueSet';
               readonly values: readonly ['processing', 'shipped', 'delivered', 'cancelled'];
+            };
+            readonly PaymentStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['pending', 'paid', 'failed', 'refund_due', 'refunded'];
             };
             readonly ProductStatus: {
               readonly kind: 'valueSet';
@@ -1664,6 +1719,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly customerPhone: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly deliveryMethod: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1673,6 +1732,22 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly payment: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paymentExpiresAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly paymentRef: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paymentStatus: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
@@ -1787,9 +1862,13 @@ type ContractBase = Omit<
                 readonly courierName: { readonly column: 'courier_name' };
                 readonly customerEmail: { readonly column: 'customer_email' };
                 readonly customerName: { readonly column: 'customer_name' };
+                readonly customerPhone: { readonly column: 'customer_phone' };
                 readonly deliveryMethod: { readonly column: 'delivery_method' };
                 readonly id: { readonly column: 'id' };
                 readonly payment: { readonly column: 'payment' };
+                readonly paymentExpiresAt: { readonly column: 'payment_expires_at' };
+                readonly paymentRef: { readonly column: 'payment_ref' };
+                readonly paymentStatus: { readonly column: 'payment_status' };
                 readonly placedAt: { readonly column: 'placed_at' };
                 readonly postcode: { readonly column: 'postcode' };
                 readonly region: { readonly column: 'region' };
@@ -2134,6 +2213,16 @@ type ContractBase = Omit<
               { readonly name: 'cancelled'; readonly value: 'cancelled' },
             ];
           };
+          readonly PaymentStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'pending'; readonly value: 'pending' },
+              { readonly name: 'paid'; readonly value: 'paid' },
+              { readonly name: 'failed'; readonly value: 'failed' },
+              { readonly name: 'refund_due'; readonly value: 'refund_due' },
+              { readonly name: 'refunded'; readonly value: 'refunded' },
+            ];
+          };
           readonly ProductStatus: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -2162,6 +2251,13 @@ type ContractBase = Omit<
             { readonly name: 'shipped'; readonly value: 'shipped' },
             { readonly name: 'delivered'; readonly value: 'delivered' },
             { readonly name: 'cancelled'; readonly value: 'cancelled' },
+          ];
+          readonly PaymentStatus: readonly [
+            { readonly name: 'pending'; readonly value: 'pending' },
+            { readonly name: 'paid'; readonly value: 'paid' },
+            { readonly name: 'failed'; readonly value: 'failed' },
+            { readonly name: 'refund_due'; readonly value: 'refund_due' },
+            { readonly name: 'refunded'; readonly value: 'refunded' },
           ];
           readonly ProductStatus: readonly [
             { readonly name: 'active'; readonly value: 'active' },

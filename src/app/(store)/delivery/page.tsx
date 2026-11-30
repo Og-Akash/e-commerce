@@ -38,7 +38,7 @@ export default async function DeliveryPage() {
           },
           {
             title: "Cancelling an order",
-            text: "While an order is processing you can cancel it from your account. Once it has shipped, return it instead.",
+            text: "While an order is processing you can cancel it from your account, and a payment you made is refunded. Once it has shipped, return it instead.",
           },
         ]}
       />

@@ -59,11 +59,11 @@ export const store = {
 export const mainAction = { label: "Shop the collection", href: "/shop" } as const;
 
 export const countries = [
+  "India",
   "United States",
   "Canada",
   "United Kingdom",
   "Australia",
-  "India",
 ] as const;
 
 export const hero = {

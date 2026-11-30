@@ -1,9 +1,15 @@
 "use client";
 
-import { cancelOrder, deliverOrder, shipOrder } from "@/app/admin/actions/orders";
+import {
+  cancelOrder,
+  checkPayment,
+  deliverOrder,
+  markRefunded,
+  shipOrder,
+} from "@/app/admin/actions/orders";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
-import type { OrderStatus } from "@/lib/admin/types";
+import type { OrderStatus, PaymentStatus } from "@/lib/admin/types";
 import { ConfirmButton, FormStatus } from "./form-parts";
 import { useServerForm } from "./use-server-form";
 
@@ -11,10 +17,12 @@ import { useServerForm } from "./use-server-form";
 export function OrderActions({
   id,
   status,
+  payment,
   couriers,
 }: {
   id: string;
   status: OrderStatus;
+  payment: PaymentStatus;
   /** Active couriers that offer this order's delivery method. */
   couriers: { id: string; name: string }[];
 }) {
@@ -24,7 +32,11 @@ export function OrderActions({
     <ConfirmButton
       label="Cancel order"
       title="Cancel this order?"
-      description={`Order ${id} will be cancelled. This can’t be undone. No payment is refunded from here.`}
+      description={`Order ${id} will be cancelled and its stock put back. This can’t be undone.${
+        payment === "paid"
+          ? " The money isn’t returned from here: refund it in Cashfree’s dashboard."
+          : ""
+      }`}
       keepLabel="Keep order"
       disabled={pending}
       onConfirm={() => run(() => cancelOrder(id))}
@@ -40,7 +52,8 @@ export function OrderActions({
         onSubmit={submit((data) => shipOrder(id, data))}
         className="grid gap-4 empty:hidden"
       >
-        {status !== "processing" ? null : couriers.length === 0 ? (
+        {status !== "processing" || payment !== "paid" ? null : couriers.length ===
+          0 ? (
           <p>
             No active courier offers this delivery method. Add or activate one to
             ship this order.
@@ -72,8 +85,39 @@ export function OrderActions({
           </>
         )}
       </form>
+      {status === "processing" && payment === "pending" ? (
+        <div className="grid justify-items-start gap-3">
+          <p>
+            Waiting for payment. It can be shipped once Cashfree confirms the
+            money.
+          </p>
+          <Button
+            variant="secondary"
+            disabled={pending}
+            onClick={() => run(() => checkPayment(id))}
+          >
+            Check payment
+          </Button>
+        </div>
+      ) : null}
       <FormStatus result={result} ref={statusRef} />
       {status === "processing" ? <div>{cancel}</div> : null}
+      {payment === "refund_due" ? (
+        <div className="grid justify-items-start gap-3">
+          <p>
+            Refund the payment in Cashfree’s dashboard, then record it here.
+          </p>
+          <ConfirmButton
+            label="Mark as refunded"
+            variant="default"
+            title="Has the money been refunded?"
+            description={`This only records it. Nothing is sent to Cashfree for order ${id}.`}
+            keepLabel="Not yet"
+            disabled={pending}
+            onConfirm={() => run(() => markRefunded(id))}
+          />
+        </div>
+      ) : null}
       {status === "shipped" ? (
         <div>
           <ConfirmButton
@@ -87,7 +131,8 @@ export function OrderActions({
           />
         </div>
       ) : null}
-      {status === "delivered" || status === "cancelled" ? (
+      {status === "delivered" ||
+      (status === "cancelled" && payment !== "refund_due") ? (
         <p className="text-muted-foreground">
           This order is {status}. There is nothing left to do.
         </p>

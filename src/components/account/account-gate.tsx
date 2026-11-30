@@ -19,9 +19,9 @@ const links = [
 ] as const;
 
 /**
- * Sends signed-out visitors to sign in. It only hides the screen. Orders and
- * addresses are still kept in this browser; when they move to the database, the
- * server must check the session on every request for them.
+ * Sends signed-out visitors to sign in. It only hides the screen: the server
+ * checks the session itself before it reads orders. Addresses are still kept in
+ * this browser.
  */
 export function AccountGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();

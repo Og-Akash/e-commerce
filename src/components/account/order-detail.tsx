@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useLayoutEffect, useState } from "react";
+import { cancelMyOrder } from "@/app/actions/checkout";
 import { OrderDetailBody } from "@/components/checkout/order-summary-detail";
 import { useCartUI } from "@/components/shell/cart-provider";
 import { useStoreData } from "@/components/shell/store-data";
@@ -11,14 +12,22 @@ import { Modal } from "@/components/store/modal";
 import { OrderStatusBadge } from "@/components/store/order-status";
 import { Breadcrumbs } from "@/components/store/page-shell";
 import { Button, buttonVariants } from "@/components/ui/button";
-import type { User } from "@/lib/auth";
 import { addToCart } from "@/lib/cart";
-import { cancelOrder, formatDate, useOrder, type Order } from "@/lib/orders";
+import { formatDate, type Order } from "@/lib/orders";
 import { cn } from "@/lib/utils";
 import { WithUser } from "./account-gate";
 
-export const OrderDetail = ({ id }: { id: string }) => (
-  <WithUser>{(user) => <Content id={id} user={user} />}</WithUser>
+type Props = {
+  /** Undefined when there is no such order on this account. */
+  order: Order | undefined;
+  /** Where an unpaid order is paid or dropped. */
+  paymentHref?: string;
+};
+
+export const OrderDetail = (props: Props) => (
+  <WithUser>
+    {() => <Content key={props.order?.id ?? "missing"} {...props} />}
+  </WithUser>
 );
 
 const steps = ["Order placed", "Shipped", "Delivered"];
@@ -51,23 +60,24 @@ function Progress({ status }: { status: Order["status"] }) {
   );
 }
 
-function Content({ id, user }: { id: string; user: User }) {
-  const order = useOrder(id);
+function Content({ order, paymentHref }: Props) {
   const { openCart } = useCartUI();
   const { products } = useStoreData();
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState("");
+  const [pending, setPending] = useState(false);
 
   useLayoutEffect(
     () => () => {
       setConfirming(false);
       setMessage("");
+      setPending(false);
     },
     [],
   );
 
   // someone else's order looks exactly like a missing one
-  if (!order || order.email !== user.email) {
+  if (!order) {
     return (
       <EmptyState
         title="We can’t find that order"
@@ -109,15 +119,30 @@ function Content({ id, user }: { id: string; user: User }) {
         />
         <h1 className="text-h2">Order {order.id}</h1>
         <p className="flex flex-wrap items-center gap-3">
-          <OrderStatusBadge status={order.status} />
+          <OrderStatusBadge
+            status={order.status}
+            payment={order.paymentStatus}
+          />
           Placed on {formatDate(order.placedAt)}
         </p>
       </div>
-      <Progress status={order.status} />
+      {order.paymentStatus === "paid" ? (
+        <Progress status={order.status} />
+      ) : null}
       <div className="flex flex-wrap gap-3">
-        <Button onClick={buyAgain}>Buy these again</Button>
+        {paymentHref ? (
+          <Link href={paymentHref} className={buttonVariants()}>
+            Finish paying
+          </Link>
+        ) : (
+          <Button onClick={buyAgain}>Buy these again</Button>
+        )}
         {order.status === "processing" ? (
-          <Button variant="destructive" onClick={() => setConfirming(true)}>
+          <Button
+            variant="destructive"
+            disabled={pending}
+            onClick={() => setConfirming(true)}
+          >
             Cancel order
           </Button>
         ) : null}
@@ -125,6 +150,22 @@ function Content({ id, user }: { id: string; user: User }) {
       <p role="status" className="text-small empty:hidden">
         {message}
       </p>
+      {order.shipment ? (
+        <p>
+          Sent with {order.shipment.courierName}, tracking number{" "}
+          {order.shipment.trackingNumber}.{" "}
+          {order.shipment.trackingUrl.startsWith("https://") ? (
+            <a
+              href={order.shipment.trackingUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-4"
+            >
+              Track it (opens in a new tab)
+            </a>
+          ) : null}
+        </p>
+      ) : null}
       <OrderDetailBody order={order} />
       <Modal
         open={confirming}
@@ -135,10 +176,16 @@ function Content({ id, user }: { id: string; user: User }) {
         <Button
           variant="destructive"
           size="lg"
-          onClick={() => {
-            cancelOrder(order.id);
+          onClick={async () => {
             setConfirming(false);
-            setMessage("Your order is cancelled.");
+            setPending(true);
+            setMessage("");
+            try {
+              setMessage((await cancelMyOrder(order.id)).message);
+            } catch {
+              setMessage("That didn’t go through. Try again.");
+            }
+            setPending(false);
           }}
         >
           Cancel order

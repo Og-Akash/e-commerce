@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CartLine } from "@/components/store/cart-line";
 import { EmptyState } from "@/components/store/empty-state";
 import { OrderSummary } from "@/components/store/order-summary";
+import { PendingNotice } from "@/components/checkout/pending-notice";
 import { useStoreData } from "@/components/shell/store-data";
 import { PageLoading } from "@/components/store/page-shell";
 import { buttonVariants } from "@/components/ui/button";
@@ -20,20 +21,26 @@ export function CartView() {
 
   if (items.length === 0) {
     return (
-      <EmptyState
-        title="Your cart is empty"
-        action={
-          <Link href="/shop" className={buttonVariants()}>
-            Shop the collection
-          </Link>
-        }
-      />
+      <div className="grid gap-6">
+        <PendingNotice />
+        <EmptyState
+          title="Your cart is empty"
+          action={
+            <Link href="/shop" className={buttonVariants()}>
+              Shop the collection
+            </Link>
+          }
+        />
+      </div>
     );
   }
 
   const short = shipping.freeFrom - subtotal;
   return (
     <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-6">
+      <div className="empty:hidden lg:col-span-2">
+        <PendingNotice />
+      </div>
       <ul>
         {items.map((item) => (
           <CartLine

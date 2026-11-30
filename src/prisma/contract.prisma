@@ -17,6 +17,16 @@ enum OrderStatus {
   cancelled  = "cancelled"
 }
 
+/// Where the money is. Separate from `OrderStatus`, which is about the parcel.
+enum PaymentStatus {
+  @@type("pg/text@1")
+  pending    = "pending"
+  paid       = "paid"
+  failed     = "failed"
+  refund_due = "refund_due"
+  refunded   = "refunded"
+}
+
 enum UserRole {
   @@type("pg/text@1")
   customer = "customer"
@@ -152,8 +162,16 @@ model Order {
   postcode       String
   country        String
 
-  /// A description such as "Test card ending 4242". Never a card number.
+  customerPhone  String           @default("") @map("customer_phone")
+
+  /// A description such as "Cashfree, UPI". Never a card number.
   payment        String
+  /// Only the server sets this, after asking the payment provider.
+  paymentStatus  PaymentStatus    @default(pending) @map("payment_status")
+  /// The provider's id for the payment that went through.
+  paymentRef     String?          @map("payment_ref")
+  /// Until then the stock is held for an unpaid order.
+  paymentExpiresAt DateTime?      @map("payment_expires_at")
 
   // The shipment. The courier's name and link are copied, so editing a courier
   // never rewrites a past shipment. The relation stops a used courier being deleted.
@@ -172,6 +190,8 @@ model Order {
   @@index([customerEmail])
   @@index([userId])
   @@index([courierId])
+  @@index([paymentStatus, paymentExpiresAt])
+  @@check(expression: sql`status NOT IN ('shipped', 'delivered') OR payment_status = 'paid'`, name: "orders_shipped_only_if_paid")
   @@check(expression: sql`subtotal >= 0 AND shipping >= 0 AND total = subtotal + shipping`, name: "orders_totals_add_up")
   @@check(expression: sql`(courier_id IS NOT NULL) = (status IN ('shipped', 'delivered'))`, name: "orders_courier_when_shipped")
   @@check(expression: sql`num_nulls(courier_id, courier_name, tracking_number, tracking_url) IN (0, 4)`, name: "orders_shipment_complete")

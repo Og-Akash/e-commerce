@@ -147,16 +147,25 @@ for the home and product pages, starts with `PageShell`.
 ## What is real and what is a demo
 
 Accounts are real: NextAuth (`src/auth.ts`), the `users` table and server actions in
-`src/app/actions/account.ts`. The catalogue and delivery rates are real too: they are in the
-database, read by `src/lib/server/catalogue.ts` and edited in the admin. The seeded goods and every
-photograph are stand-ins. Buying is still a demo: the cart, orders and addresses are saved in
-`localStorage` through `src/lib/persisted.ts`.
+`src/app/actions/account.ts`. So are the catalogue and delivery rates, read by
+`src/lib/server/catalogue.ts`, and orders, in `src/lib/server/orders.ts`. Payment goes through
+Cashfree, in test mode until it is set to production. The seeded goods and every photograph are
+stand-ins. The cart and saved addresses are still in `localStorage` through `src/lib/persisted.ts`.
 
-| File in `src/lib` | A real store needs |
+| Still missing | A real store needs |
 | --- | --- |
-| `auth.ts` | Addresses saved on the server; email verification and password reset |
-| `payment.ts` | A payment provider's hosted fields or checkout; never handle card numbers |
-| `orders.ts`, `cart.ts` | Orders created on the server, with prices and stock worked out there |
+| `src/lib/auth.ts` | Addresses saved on the server; email verification and password reset |
+| Order emails | A receipt, and a way back to a guest order |
+| Refunds | Made in Cashfree's dashboard today |
+
+### Rules for orders and payment
+
+- **Never take a price, total or payment result from the browser.** The server works out amounts,
+  and only Cashfree's answer to the server marks an order paid. A redirect or webhook is only a
+  reason to ask.
+- Change an order's payment, status or stock in one transaction, with the order row locked.
+- Only `src/lib/server/cashfree.ts` reads the Cashfree keys.
+- Nothing in `server/orders.ts` checks who is asking; each caller must.
 
 - **Catalogue data comes from the server.** A server component calls `getCatalogue` or
   `getShipping`. Client components get it as props, or from `useStoreData` for the cart and
@@ -196,7 +205,7 @@ It uses the same tokens, with these differences for a working screen:
 - **Pictures go through `src/lib/admin/pictures.ts`**, which checks, re-encodes and uploads them,
   and removes a file once nothing shows it, past orders included. The Supabase secret key is read
   only in `src/lib/server/storage.ts`.
-- **Store checkout doesn't create database orders yet,** so the order pages start empty.
+- Revenue and customers count paid orders only. An unpaid order can't be shipped.
 - **Nothing in the web app may create an admin or change a role.** Sign-up writes `customer`.
   Admins are made only by `scripts/admin.mjs`. Don't add a route, action or form for it.
 - Admins and shoppers are rows in the `users` table. Admin access needs `role = admin` and a

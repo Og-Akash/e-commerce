@@ -66,6 +66,31 @@
               }
             ]
           },
+          "PaymentStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "pending",
+                "value": "pending"
+              },
+              {
+                "name": "paid",
+                "value": "paid"
+              },
+              {
+                "name": "failed",
+                "value": "failed"
+              },
+              {
+                "name": "refund_due",
+                "value": "refund_due"
+              },
+              {
+                "name": "refunded",
+                "value": "refunded"
+              }
+            ]
+          },
           "ProductStatus": {
             "codecId": "pg/text@1",
             "members": [
@@ -528,6 +553,13 @@
                   "kind": "scalar"
                 }
               },
+              "customerPhone": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "deliveryMethod": {
                 "nullable": false,
                 "type": {
@@ -553,6 +585,36 @@
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                }
+              },
+              "paymentExpiresAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "paymentRef": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "paymentStatus": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "placedAt": {
@@ -738,6 +800,9 @@
                 "customerName": {
                   "column": "customer_name"
                 },
+                "customerPhone": {
+                  "column": "customer_phone"
+                },
                 "deliveryMethod": {
                   "column": "delivery_method"
                 },
@@ -746,6 +811,15 @@
                 },
                 "payment": {
                   "column": "payment"
+                },
+                "paymentExpiresAt": {
+                  "column": "payment_expires_at"
+                },
+                "paymentRef": {
+                  "column": "payment_ref"
+                },
+                "paymentStatus": {
+                  "column": "payment_status"
                 },
                 "placedAt": {
                   "column": "placed_at"
@@ -1891,9 +1965,19 @@
                   "prefix": "orders_delivery_method_check"
                 },
                 {
+                  "expression": "\"payment_status\" IN ('pending', 'paid', 'failed', 'refund_due', 'refunded')",
+                  "name": "orders_payment_status_check_89e90d2e",
+                  "prefix": "orders_payment_status_check"
+                },
+                {
                   "expression": "num_nulls(courier_id, courier_name, tracking_number, tracking_url) IN (0, 4)",
                   "name": "orders_shipment_complete_1df3f5d3",
                   "prefix": "orders_shipment_complete"
+                },
+                {
+                  "expression": "status NOT IN ('shipped', 'delivered') OR payment_status = 'paid'",
+                  "name": "orders_shipped_only_if_paid_7a2d52c1",
+                  "prefix": "orders_shipped_only_if_paid"
                 },
                 {
                   "expression": "\"status\" IN ('processing', 'shipped', 'delivered', 'cancelled')",
@@ -1956,6 +2040,15 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "customer_phone": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": ""
+                  },
+                  "nullable": false
+                },
                 "delivery_method": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1976,6 +2069,34 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "payment_expires_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "payment_ref": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "payment_status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "pending"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "placed_at": {
                   "codecId": "pg/timestamptz-date@1",
@@ -2110,6 +2231,15 @@
                   ],
                   "name": "orders_customer_email_idx_6cec50bc",
                   "prefix": "orders_customer_email_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "payment_status",
+                    "payment_expires_at"
+                  ],
+                  "name": "orders_payment_status_payment_expires_at_idx_dfb83631",
+                  "prefix": "orders_payment_status_payment_expires_at_idx",
                   "unique": false
                 },
                 {
@@ -2436,6 +2566,16 @@
                 "cancelled"
               ]
             },
+            "PaymentStatus": {
+              "kind": "valueSet",
+              "values": [
+                "pending",
+                "paid",
+                "failed",
+                "refund_due",
+                "refunded"
+              ]
+            },
             "ProductStatus": {
               "kind": "valueSet",
               "values": [
@@ -2463,7 +2603,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "ecc47886ac9017023df8b094ff0f2220ed5cda1c1df6d46c172061bdd99d71eb"
+    "storageHash": "fb400b0e62ecd494b395d58ee4ddf5697c08cd98b7063eefc21a9b39534d02d5"
   },
   "execution": {
     "executionHash": "9489946ef9cbdaaeb6f00735bdc7217028ccd6649166c7601f8c523a1f252e50",

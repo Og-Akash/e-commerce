@@ -66,7 +66,7 @@ export default async function OrdersPage({
         <p className="max-w-[62ch]">
           {orders.length
             ? "No orders match these filters."
-            : "No orders yet. The store’s checkout doesn’t save orders to the database yet."}
+            : "No orders yet."}
         </p>
       )}
       <Pagination
