@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { AdminHeader, Panel } from "@/components/admin/layout-parts";
 import { DeliveryForm } from "@/components/admin/record-forms";
 import { SpecList } from "@/components/store/spec-list";
-import { requireAdmin } from "@/lib/admin/auth";
+import { ADMIN_SESSION_SECONDS, requireAdmin } from "@/lib/admin/auth";
 import { getDeliverySettings } from "@/lib/admin/repository";
-import { SESSION_SECONDS } from "@/lib/admin/session";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -22,15 +21,15 @@ export default async function SettingsPage() {
           items={[
             { term: "Admin email", value: email },
             {
-              term: "Session length",
-              value: `${SESSION_SECONDS / 3600} hours`,
+              term: "Admin session length",
+              value: `${ADMIN_SESSION_SECONDS / 3600} hours`,
             },
           ]}
         />
         <p className="max-w-[62ch] text-small">
-          The email and password come from the server’s environment variables.
-          To change them, edit those and restart. A new password signs out every
-          session.
+          Admins can’t be added from the website. Someone with the database
+          credentials runs npm run admin:create, or npm run admin:revoke to
+          remove access.
         </p>
       </Panel>
     </>

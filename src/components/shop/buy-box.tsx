@@ -5,13 +5,13 @@ import { useCartUI } from "@/components/shell/cart-provider";
 import { QuantityStepper } from "@/components/store/quantity-stepper";
 import { Button } from "@/components/ui/button";
 import type { Product } from "@/data/store";
-import { maxQuantity, useCart } from "@/lib/cart";
+import { useCart } from "@/lib/cart";
 
 export function BuyBox({ product }: { product: Product }) {
   const { add } = useCartUI();
   const { items } = useCart();
   const [quantity, setQuantity] = useState(1);
-  const max = maxQuantity(product);
+  const { max } = product;
   const inCart = items.find((item) => item.id === product.id)?.quantity ?? 0;
   const left = Math.max(0, max - inCart);
 

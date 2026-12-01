@@ -15,15 +15,15 @@ export default function FaqPage() {
           },
           {
             title: "Which ways can I pay?",
-            text: "Card, PayPal, Apple Pay, Google Pay or cash on delivery. In this demo every payment is simulated and no money moves.",
+            text: "UPI, card, net banking or wallet, on Cashfree’s payment page. Card and bank details are never typed on this site.",
           },
           {
             title: "Where are my orders?",
-            text: "Sign in and open Orders in your account. This demo saves orders only in the browser that placed them.",
+            text: "Sign in and open Orders in your account. Orders placed as a guest aren’t added to an account later; keep the address of the confirmation page.",
           },
           {
             title: "Can I cancel an order?",
-            text: "Yes, while it is processing. Open the order in your account and choose Cancel order.",
+            text: "Yes, while it is processing. Open the order in your account and choose Cancel order. If you had paid, the money is refunded to the way you paid.",
           },
         ]}
       />

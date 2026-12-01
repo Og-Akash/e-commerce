@@ -4,16 +4,29 @@
  * Products, categories, couriers and settings. Every export here can be posted
  * to directly, so each one checks the session before anything else.
  */
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/auth";
 import { formReader } from "@/lib/admin/forms";
+import {
+  pictureProblem,
+  readPicture,
+  removeIfUnused,
+  writeWithPicture,
+} from "@/lib/admin/pictures";
 import * as repository from "@/lib/admin/repository";
 import type { ActionResult, ShippingId } from "@/lib/admin/types";
+import { CATALOGUE_TAG } from "@/lib/server/catalogue";
+
+/** The shop shows a change on its next request. */
+function refresh() {
+  updateTag(CATALOGUE_TAG);
+  revalidatePath("/admin", "layout");
+}
 
 /** After a create or delete, go back to the list. After an edit, stay. */
 function finish(section: string, id: string | null, notice: string) {
-  revalidatePath("/admin", "layout");
+  refresh();
   if (id === null) redirect(`/admin/${section}?notice=${notice}`);
   return { ok: true, message: "Changes saved." };
 }
@@ -42,7 +55,9 @@ export async function saveProduct(
   }
   const stock = form.count("stock");
   const status = form.value("status") === "active" ? "active" : "draft";
-  const image = form.photo();
+  const current = asId(id) ? await repository.getProduct(asId(id)!) : undefined;
+  if (asId(id) && !current) return { ok: false, message: "That record no longer exists." };
+  const picture = await readPicture(form, data, current?.image);
 
   const lines = form
     .text("specs", { max: 1000 })
@@ -63,29 +78,37 @@ export async function saveProduct(
   }
 
   const failed = form.failure();
-  if (failed) return failed;
+  if (failed || !picture) return failed ?? pictureProblem;
 
-  const written = await repository.saveProduct(asId(id), {
-    name,
-    categoryId,
-    detail,
-    description,
-    price,
-    compareAt,
-    stock,
-    status,
-    isNew: data.get("isNew") === "on",
-    image,
-    specs,
-  });
+  const written = await writeWithPicture(
+    "products",
+    picture,
+    current?.image,
+    (image) =>
+      repository.saveProduct(asId(id), {
+        name,
+        categoryId,
+        detail,
+        description,
+        price,
+        compareAt,
+        stock,
+        status,
+        isNew: data.get("isNew") === "on",
+        image,
+        specs,
+      }),
+  );
   if ("error" in written) return { ok: false, message: written.error };
   return finish("products", asId(id), "created");
 }
 
 export async function deleteProduct(id: string): Promise<ActionResult> {
   await requireAdmin();
+  const current = await repository.getProduct(String(id));
   const written = await repository.deleteProduct(String(id));
   if ("error" in written) return { ok: false, message: written.error };
+  if (current) await removeIfUnused(current.image.src);
   return finish("products", null, "deleted");
 }
 
@@ -103,16 +126,19 @@ export async function saveCategory(
     required: "Write a short description.",
     max: 200,
   });
-  const image = form.photo();
+  const current = asId(id) ? await repository.getCategory(asId(id)!) : undefined;
+  if (asId(id) && !current) return { ok: false, message: "That record no longer exists." };
+  const picture = await readPicture(form, data, current?.image);
 
   const failed = form.failure();
-  if (failed) return failed;
+  if (failed || !picture) return failed ?? pictureProblem;
 
-  const written = await repository.saveCategory(asId(id), {
-    name,
-    description,
-    image,
-  });
+  const written = await writeWithPicture(
+    "categories",
+    picture,
+    current?.image,
+    (image) => repository.saveCategory(asId(id), { name, description, image }),
+  );
   if ("error" in written) {
     return { ok: false, message: written.error };
   }
@@ -121,8 +147,10 @@ export async function saveCategory(
 
 export async function deleteCategory(id: string): Promise<ActionResult> {
   await requireAdmin();
+  const current = await repository.getCategory(String(id));
   const written = await repository.deleteCategory(String(id));
   if ("error" in written) return { ok: false, message: written.error };
+  if (current) await removeIfUnused(current.image.src);
   return finish("categories", null, "deleted");
 }
 
@@ -206,6 +234,6 @@ export async function saveDeliverySettings(
   if (failed) return failed;
 
   await repository.saveDeliverySettings({ freeFrom, methods });
-  revalidatePath("/admin", "layout");
+  refresh();
   return { ok: true, message: "Changes saved." };
 }

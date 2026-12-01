@@ -14,7 +14,7 @@ export default function TermsPage() {
         sections={[
           {
             title: "A demo store",
-            text: "Nothing here is for sale. Orders and payments are simulated, no contract is formed and nothing is delivered.",
+            text: "Nothing here is for sale. Payments are for testing, no contract is formed and nothing is delivered.",
           },
         ]}
       />

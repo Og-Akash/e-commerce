@@ -65,7 +65,9 @@ export default async function CustomersPage({
           ))}
         </DataTable>
       ) : (
-        <p>No customers match this search.</p>
+        <p>
+          {q ? "No customers match this search." : "No customers yet."}
+        </p>
       )}
       <Pagination
         {...page}

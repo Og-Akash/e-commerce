@@ -3,12 +3,27 @@
 import { CircleAlert, CircleCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useLayoutEffect, useState, type ReactNode, type Ref } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { Modal } from "@/components/store/modal";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { SelectField, TextField } from "@/components/ui/field";
+import { TextField } from "@/components/ui/field";
 import type { ActionResult } from "@/lib/admin/types";
 import type { Photo } from "@/data/store";
+import {
+  fileProblem,
+  IMAGE_RULES,
+  IMAGE_TYPES,
+  sizeProblem,
+  UNREADABLE,
+} from "@/lib/images";
 import { cn } from "@/lib/utils";
 import { useServerForm } from "./use-server-form";
 
@@ -171,58 +186,114 @@ function CheckboxField({
   );
 }
 
-/** Picks one of the photographs on file and describes it. */
-function PhotoFields({
-  photos,
+/** Uploads a picture and describes it. A saved record keeps its own until then. */
+function ImageField({
   current,
   errors,
 }: {
-  photos: Photo[];
   current?: Photo;
   errors: Record<string, string>;
 }) {
-  const [src, setSrc] = useState(current?.src ?? "");
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState<string>();
+  const [problem, setProblem] = useState<string>();
   const [alt, setAlt] = useState(current?.alt ?? "");
-  // a form reset puts the select back, so the preview must follow it
+
+  // the preview holds the file in memory until it is let go
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
+  // a form reset empties the file field, so the preview must follow it
   useLayoutEffect(
     () => () => {
-      setSrc(current?.src ?? "");
+      setPreview(undefined);
+      setProblem(undefined);
       setAlt(current?.alt ?? "");
     },
-    [current?.src, current?.alt],
+    [current?.alt],
   );
+
+  async function onChange() {
+    const field = input.current!;
+    const file = field.files?.[0];
+    setPreview(undefined);
+    setProblem(undefined);
+    if (!file) return;
+    // a file that breaks a rule is taken out, so it is never sent
+    const refuse = (message: string) => {
+      field.value = "";
+      setProblem(message);
+    };
+    const wrong = fileProblem(file);
+    if (wrong) return refuse(wrong);
+    let bitmap: ImageBitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch {
+      return refuse(UNREADABLE);
+    }
+    const { width, height } = bitmap;
+    bitmap.close();
+    // another file may have been chosen while this one was being read
+    if (field.files?.[0] !== file) return;
+    const size = sizeProblem(width, height);
+    if (size) return refuse(size);
+    setPreview(URL.createObjectURL(file));
+  }
+
+  const message = problem ?? errors.image;
+  const shown = preview ?? current?.src;
   return (
     <fieldset className="grid gap-6 sm:grid-cols-[8rem_minmax(0,1fr)]">
-      <legend className="sr-only">Photograph</legend>
+      <legend className="sr-only">Picture</legend>
       <div className="relative aspect-[4/5] w-32 overflow-hidden rounded-2xl bg-surface">
-        {src ? (
-          <Image src={src} alt="" fill sizes="256px" className="object-cover" />
+        {shown ? (
+          <Image
+            src={shown}
+            alt=""
+            fill
+            sizes="256px"
+            unoptimized={Boolean(preview)}
+            className="object-cover"
+          />
         ) : null}
       </div>
       <div className="grid content-start gap-6">
-        <SelectField
-          label="Photograph"
-          name="imageSrc"
-          value={src}
-          onChange={(event) => {
-            setSrc(event.target.value);
-            // start from the library's own description of the new picture
-            setAlt(
-              photos.find((p) => p.src === event.target.value)?.alt ?? "",
-            );
-          }}
-          description="Uploading arrives with file storage."
-          error={errors.imageSrc}
-        >
-          <option value="">Choose a photograph</option>
-          {photos.map((photo) => (
-            <option key={photo.src} value={photo.src}>
-              {photo.alt}
-            </option>
-          ))}
-        </SelectField>
+        <div className="grid gap-2">
+          <label htmlFor={id} className="text-small font-medium">
+            {current ? "New picture (optional)" : "Picture"}
+          </label>
+          <input
+            ref={input}
+            id={id}
+            type="file"
+            name="image"
+            accept={IMAGE_TYPES.join(",")}
+            onChange={onChange}
+            aria-invalid={message ? true : undefined}
+            aria-describedby={`${id}-rules${message ? ` ${id}-error` : ""}`}
+            className="w-full rounded-lg border border-input bg-raised p-2 text-small file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-lg file:border file:border-border-strong file:bg-background file:px-3 file:font-medium aria-invalid:border-2 aria-invalid:border-destructive"
+          />
+          <p id={`${id}-rules`} className="text-small text-muted-foreground">
+            {IMAGE_RULES}
+          </p>
+          {message ? (
+            <p
+              id={`${id}-error`}
+              role="alert"
+              className="flex items-start gap-2 text-small font-medium text-destructive"
+            >
+              <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {message}
+            </p>
+          ) : null}
+        </div>
         <TextField
-          label="Photo description"
+          label="Picture description"
           name="imageAlt"
           value={alt}
           onChange={(event) => setAlt(event.target.value)}
@@ -240,5 +311,5 @@ export {
   ConfirmButton,
   DeleteRecord,
   CheckboxField,
-  PhotoFields,
+  ImageField,
 };

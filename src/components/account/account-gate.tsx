@@ -4,8 +4,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { PageLoading } from "@/components/store/page-shell";
+import { UserAvatar } from "@/components/store/user-avatar";
 import { Button } from "@/components/ui/button";
-import { signOut, useUser, type User } from "@/lib/auth";
+import { signOutCustomer } from "@/app/actions/account";
+import { useAuthReady, useUser, type User } from "@/lib/auth";
 import { useHydrated } from "@/lib/persisted";
 import { cn } from "@/lib/utils";
 
@@ -17,29 +19,35 @@ const links = [
 ] as const;
 
 /**
- * Sends signed-out visitors to sign in. It only hides the screen: with a real
- * backend the server must check every request for account data.
+ * Sends signed-out visitors to sign in. It only hides the screen: the server
+ * checks the session itself before it reads orders. Addresses are still kept in
+ * this browser.
  */
 export function AccountGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const hydrated = useHydrated();
+  const ready = useAuthReady();
   const user = useUser();
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    if (hydrated && !user && !leaving) {
+    if (hydrated && ready && !user && !leaving) {
       router.replace(`/login?next=${encodeURIComponent(pathname)}`);
     }
-  }, [hydrated, user, leaving, pathname, router]);
+  }, [hydrated, ready, user, leaving, pathname, router]);
 
-  if (!hydrated || !user || leaving) {
+  if (!hydrated || !ready || !user || leaving) {
     return <PageLoading label="Loading your account" />;
   }
 
   return (
     <div className="page-wrap grid grid-cols-[minmax(0,1fr)] content-start gap-8 pt-8 pb-16 sm:pb-24 lg:grid-cols-12 lg:gap-6">
       <aside className="grid content-start gap-4 lg:col-span-3 lg:pr-6">
+        <div className="flex items-center gap-3">
+          <UserAvatar src={user.avatar} name={user.name} />
+          <p className="min-w-0 font-medium break-words">{user.name}</p>
+        </div>
         <nav aria-label="Account">
           <ul className="flex flex-wrap gap-2 lg:flex-col">
             {links.map((link) => {
@@ -67,9 +75,9 @@ export function AccountGate({ children }: { children: ReactNode }) {
         <Button
           variant="secondary"
           className="justify-self-start"
-          onClick={() => {
+          onClick={async () => {
             setLeaving(true);
-            signOut();
+            await signOutCustomer();
             // a full load drops everything the signed-in pages held in memory
             // eslint-disable-next-line @next/next/no-location-assign-relative-destination
             window.location.assign("/");

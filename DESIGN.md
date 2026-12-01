@@ -90,9 +90,14 @@ Components use roles, never hex values. Raw values appear only in the `--p-*` bl
 | `Modal` | `store/modal.tsx` |
 | `PageShell`, `Breadcrumbs`, `PageLoading` | `store/page-shell.tsx` |
 | `EmptyState` | `store/empty-state.tsx` |
+| `UserAvatar`, `AvatarPicker` | `store/user-avatar.tsx`, `account/avatar-picker.tsx` |
+| `ShopBrowser`, `FilterPanel`, `ShopPagination` (12 a page) | `shop/` |
 | `OrderStatusBadge`, `OrderItems` | `store/order-status.tsx`, `store/order-items.tsx` |
 
-- **Money** is an integer in minor units (`18900` is $189.00). Format it with `formatMoney`.
+- **Avatars** are a fixed set, listed in `src/lib/avatars.ts`; there are no uploads. Like swatch
+  colours, their artwork is exempt from the colour rules. Without one, show the user's initial.
+- **Money** is in rupees, as an integer in minor units (`189900` is ₹1,899). Format it with
+  `formatMoney`.
 - **Buttons:** one filled button per view. `secondary` and `outline` look the same. Touch targets
   are 44px or more.
 - **Button-styled links:** `className={buttonVariants({ variant: "secondary" })}` on a link. Pass
@@ -139,16 +144,33 @@ for the home and product pages, starts with `PageShell`.
 | Account | `/login`, `/register`, `/account`, with `orders`, `orders/[id]`, `addresses`, `details` |
 | Information | `/delivery`, `/faq`, `/contact`, `/about`, `/privacy`, `/terms` |
 
-## The demo backend
+## What is real and what is a demo
 
-There is no server. `src/data/store.ts` holds the catalogue. The cart, accounts, orders and
-addresses are saved in `localStorage` through `src/lib/persisted.ts`.
+Accounts are real: NextAuth (`src/auth.ts`), the `users` table and server actions in
+`src/app/actions/account.ts`. So are the catalogue and delivery rates, read by
+`src/lib/server/catalogue.ts`, and orders, in `src/lib/server/orders.ts`. Payment goes through
+Cashfree, in test mode until it is set to production. The seeded goods and every photograph are
+stand-ins. The cart and saved addresses are still in `localStorage` through `src/lib/persisted.ts`.
 
-| File in `src/lib` | A real store needs |
+| Still missing | A real store needs |
 | --- | --- |
-| `auth.ts` | Server-side authentication; every request for account data checked on the server |
-| `payment.ts` | A payment provider's hosted fields or checkout; never handle card numbers |
-| `orders.ts`, `cart.ts` | Orders created on the server, with prices and stock worked out there |
+| `src/lib/auth.ts` | Addresses saved on the server; email verification and password reset |
+| Order emails | A receipt, and a way back to a guest order |
+| Refunds | Made in Cashfree's dashboard today |
+
+### Rules for orders and payment
+
+- **Never take a price, total or payment result from the browser.** The server works out amounts,
+  and only Cashfree's answer to the server marks an order paid. A redirect or webhook is only a
+  reason to ask.
+- Change an order's payment, status or stock in one transaction, with the order row locked.
+- Only `src/lib/server/cashfree.ts` reads the Cashfree keys.
+- Nothing in `server/orders.ts` checks who is asking; each caller must.
+
+- **Catalogue data comes from the server.** A server component calls `getCatalogue` or
+  `getShipping`. Client components get it as props, or from `useStoreData` for the cart and
+  checkout. Never write products or prices into a component.
+- Those reads are cached. After a write, a server action calls `updateTag(CATALOGUE_TAG)`.
 
 ## Two things that will catch you out
 
@@ -177,19 +199,25 @@ It uses the same tokens, with these differences for a working screen:
 
 - **Call `requireAdmin` in every server action and every data function.** `src/proxy.ts` and the
   layout are not the guard.
-- **All admin data goes through `src/lib/admin/repository.ts`.** It keeps data in server memory,
-  seeded by `seed.ts`. To add a database, rewrite that file and keep its signatures. Today its
-  writes check a rule and then save; with a database, do both in one transaction.
+- **All admin data goes through `src/lib/admin/repository.ts`.** A change that reads, checks and
+  then writes does it in one transaction, and a database rule backs up each rule that matters.
 - **Validate on the server** with `formReader` in `forms.ts`.
-- **The store and the admin do not share data yet.** The store reads `src/data/store.ts` and
-  `localStorage`. Until it reads the repository, keep the "Demo data" notice.
-- Credentials come from `.env.local` (see `.env.example`). The login limit is held in memory, so it
-  needs shared storage before running more than one instance.
+- **Pictures go through `src/lib/admin/pictures.ts`**, which checks, re-encodes and uploads them,
+  and removes a file once nothing shows it, past orders included. The Supabase secret key is read
+  only in `src/lib/server/storage.ts`.
+- Revenue and customers count paid orders only. An unpaid order can't be shipped.
+- **Nothing in the web app may create an admin or change a role.** Sign-up writes `customer`.
+  Admins are made only by `scripts/admin.mjs`. Don't add a route, action or form for it.
+- Admins and shoppers are rows in the `users` table. Admin access needs `role = admin` and a
+  password typed in the last 8 hours; both are checked on the server. Sign-in limits are held in
+  memory, so they need shared storage before running more than one instance.
 
 ## Not covered yet
 
-Store pagination, product galleries and variants, wishlist, discount codes, tax, reviews, password
-reset and emails. In the admin: file uploads, staff accounts and roles, refunds, and creating orders.
+Product galleries and variants, wishlist, discount codes, tax, reviews, password reset and emails.
+In the admin: staff accounts and roles, refunds, and creating orders. The shop filters and pages the
+whole catalogue in the browser, and the admin lists load every row before paging. That suits a few
+hundred products; beyond that, filter and page in the database.
 
 ## Building store pages
 

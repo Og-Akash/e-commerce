@@ -14,8 +14,7 @@ import type {
   Courier,
   DeliverySettings,
 } from "@/lib/admin/types";
-import type { Photo } from "@/data/store";
-import { CheckboxField, PhotoFields, RecordForm } from "./form-parts";
+import { CheckboxField, ImageField, RecordForm } from "./form-parts";
 
 const pair = "grid gap-6 sm:grid-cols-2";
 const amount = (minor: number | undefined) =>
@@ -24,11 +23,9 @@ const amount = (minor: number | undefined) =>
 function ProductForm({
   product,
   categories,
-  photos,
 }: {
   product?: AdminProduct;
   categories: Pick<AdminCategory, "id" | "name">[];
-  photos: Photo[];
 }) {
   return (
     <RecordForm
@@ -75,14 +72,14 @@ function ProductForm({
           />
           <div className={pair}>
             <TextField
-              label="Price in USD"
+              label="Price in rupees (₹)"
               name="price"
               inputMode="decimal"
               defaultValue={amount(product?.price)}
               error={errors.price}
             />
             <TextField
-              label="Earlier price in USD (optional)"
+              label="Earlier price in rupees (optional)"
               name="compareAt"
               inputMode="decimal"
               defaultValue={amount(product?.compareAt)}
@@ -102,7 +99,7 @@ function ProductForm({
               label="Status"
               name="status"
               defaultValue={product?.status ?? "draft"}
-              description="Only active products are meant for the shop."
+              description="Only active products are shown in the shop."
             >
               <option value="draft">Draft</option>
               <option value="active">Active</option>
@@ -113,7 +110,7 @@ function ProductForm({
             name="isNew"
             defaultChecked={product?.isNew}
           />
-          <PhotoFields photos={photos} current={product?.image} errors={errors} />
+          <ImageField current={product?.image} errors={errors} />
           <TextAreaField
             label="Specifications (optional)"
             name="specs"
@@ -130,13 +127,7 @@ function ProductForm({
   );
 }
 
-function CategoryForm({
-  category,
-  photos,
-}: {
-  category?: AdminCategory;
-  photos: Photo[];
-}) {
+function CategoryForm({ category }: { category?: AdminCategory }) {
   return (
     <RecordForm
       action={saveCategory.bind(null, category?.id ?? null)}
@@ -158,7 +149,7 @@ function CategoryForm({
             defaultValue={category?.description}
             error={errors.description}
           />
-          <PhotoFields photos={photos} current={category?.image} errors={errors} />
+          <ImageField current={category?.image} errors={errors} />
         </>
       )}
     </RecordForm>
@@ -255,7 +246,7 @@ function DeliveryForm({ settings }: { settings: DeliverySettings }) {
       {(errors) => (
         <>
           <TextField
-            label="Free standard delivery from, in USD"
+            label="Free standard delivery from, in rupees (₹)"
             name="freeFrom"
             inputMode="decimal"
             defaultValue={amount(settings.freeFrom)}
@@ -266,7 +257,7 @@ function DeliveryForm({ settings }: { settings: DeliverySettings }) {
             <fieldset key={method.id} className={pair}>
               <legend className="sr-only">{method.name}</legend>
               <TextField
-                label={`${method.name} price in USD`}
+                label={`${method.name} price in rupees (₹)`}
                 name={`${method.id}Price`}
                 inputMode="decimal"
                 defaultValue={amount(method.price)}

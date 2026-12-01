@@ -12,6 +12,7 @@ import {
   revenueSeries,
   salesByCategory,
   salesByProduct,
+  wasPaid,
   totals,
 } from "@/lib/admin/analytics";
 import { plural } from "@/lib/admin/format";
@@ -63,7 +64,9 @@ export default async function AnalyticsPage({
     }));
 
   const statuses = Object.entries(statusLabels).map(([status, label]) => {
-    const count = current.filter((order) => order.status === status).length;
+    const count = current.filter(
+      (order) => wasPaid(order) && order.status === status,
+    ).length;
     return { id: status, label, value: count, text: plural(count, "order") };
   });
 

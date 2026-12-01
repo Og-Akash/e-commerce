@@ -33,7 +33,10 @@ export function OrderTable({
           <Cell className="whitespace-nowrap">{order.customer.name}</Cell>
           <Cell className="whitespace-nowrap">{formatDay(order.placedAt)}</Cell>
           <Cell>
-            <OrderStatusBadge status={order.status} />
+            <OrderStatusBadge
+              status={order.status}
+              payment={order.paymentStatus}
+            />
           </Cell>
           <Cell numeric>{formatMoney(order.total)}</Cell>
         </Row>

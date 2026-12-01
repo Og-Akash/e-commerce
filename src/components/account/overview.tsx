@@ -4,16 +4,15 @@ import Link from "next/link";
 import { AddressBlock } from "@/components/checkout/address-fields";
 import { buttonVariants } from "@/components/ui/button";
 import { useAddresses, type User } from "@/lib/auth";
-import { useOrders } from "@/lib/orders";
+import type { Order } from "@/lib/orders";
 import { WithUser } from "./account-gate";
 import { OrderList } from "./order-list";
 
-export const Overview = () => (
-  <WithUser>{(user) => <Content user={user} />}</WithUser>
+export const Overview = ({ orders }: { orders: Order[] }) => (
+  <WithUser>{(user) => <Content user={user} orders={orders} />}</WithUser>
 );
 
-function Content({ user }: { user: User }) {
-  const orders = useOrders(user.email);
+function Content({ user, orders }: { user: User; orders: Order[] }) {
   const address = useAddresses(user.email)[0];
   return (
     <div className="grid gap-12">

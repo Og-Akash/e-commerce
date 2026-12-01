@@ -63,7 +63,11 @@ export default async function OrdersPage({
       {rows.length ? (
         <OrderTable label="Orders" orders={rows} />
       ) : (
-        <p>No orders match these filters.</p>
+        <p className="max-w-[62ch]">
+          {orders.length
+            ? "No orders match these filters."
+            : "No orders yet."}
+        </p>
       )}
       <Pagination
         {...page}

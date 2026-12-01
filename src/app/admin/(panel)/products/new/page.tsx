@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { AdminHeader } from "@/components/admin/layout-parts";
 import { ProductForm } from "@/components/admin/record-forms";
-import { photoLibrary } from "@/lib/admin/photos";
 import { listCategories } from "@/lib/admin/repository";
 
 export const metadata: Metadata = { title: "Add product" };
@@ -16,7 +15,6 @@ export default async function NewProductPage() {
       />
       <ProductForm
         categories={categories.map(({ id, name }) => ({ id, name }))}
-        photos={photoLibrary}
       />
     </>
   );

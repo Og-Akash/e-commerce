@@ -26,7 +26,9 @@ export default async function OverviewPage() {
   const range = findRange("30d");
   const { start, end } = periods(range.days, now);
   const recent = totals(ordersBetween(orders, start, end));
-  const waiting = orders.filter((order) => order.status === "processing");
+  const waiting = orders.filter(
+    (order) => order.status === "processing" && order.paymentStatus === "paid",
+  );
   const low = products
     .filter((product) => product.stock <= LOW_STOCK)
     .sort((a, b) => a.stock - b.stock);

@@ -14,6 +14,12 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // vendored agent skills, not app code
     ".agents/**",
+    ".claude/**",
+    ".cursor/**",
+    ".devin/**",
+    // written by Prisma
+    "src/prisma/contract.d.ts",
+    "migrations/**",
   ]),
 ]);
 

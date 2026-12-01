@@ -1,7 +1,8 @@
 "use client";
 
+import { useStoreData, type CartProduct } from "@/components/shell/store-data";
 import type { CartItem } from "@/components/store/cart-line";
-import { products, shipping, type Product } from "@/data/store";
+import type { Shipping, ShippingId } from "@/data/store";
 import type { Money } from "@/lib/money";
 import { createPersistedStore } from "@/lib/persisted";
 
@@ -19,16 +20,13 @@ const cart = createPersistedStore<Line[]>(
     ),
 );
 
-export function maxQuantity(product: Product) {
-  if (product.stock.state === "out") return 0;
-  return product.stock.state === "low" ? product.stock.left : 10;
-}
+export type { ShippingId };
 
-function toItems(lines: Line[]): CartItem[] {
+function toItems(lines: Line[], products: CartProduct[]): CartItem[] {
   return lines.flatMap((line) => {
     const product = products.find((candidate) => candidate.id === line.id);
     if (!product) return [];
-    const max = maxQuantity(product);
+    const { max } = product;
     if (max === 0) return [];
     return [
       {
@@ -48,18 +46,21 @@ function toItems(lines: Line[]): CartItem[] {
 export const subtotalOf = (items: CartItem[]) =>
   items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
-export type ShippingId = (typeof shipping.methods)[number]["id"];
-
 /** Standard delivery is free from the threshold; express is always charged. */
-export function shippingCost(id: ShippingId, subtotal: Money): Money {
+export function shippingCost(
+  shipping: Shipping,
+  id: ShippingId,
+  subtotal: Money,
+): Money {
   const method = shipping.methods.find((candidate) => candidate.id === id)!;
   return id === "standard" && subtotal >= shipping.freeFrom ? 0 : method.price;
 }
 
-export function addToCart(id: string, quantity = 1) {
-  const product = products.find((candidate) => candidate.id === id);
-  if (!product || maxQuantity(product) === 0) return;
-  const max = maxQuantity(product);
+export function addToCart(
+  { id, max }: Pick<CartProduct, "id" | "max">,
+  quantity = 1,
+) {
+  if (max === 0) return;
   cart.set((lines) =>
     lines.some((line) => line.id === id)
       ? lines.map((line) =>
@@ -82,7 +83,8 @@ export const removeFromCart = (id: string) =>
 export const clearCart = () => cart.set([]);
 
 export function useCart() {
-  const items = toItems(cart.useValue());
+  const { products } = useStoreData();
+  const items = toItems(cart.useValue(), products);
   return {
     items,
     count: items.reduce((sum, item) => sum + item.quantity, 0),

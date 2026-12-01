@@ -39,8 +39,13 @@ export function ordersBetween(orders: AdminOrder[], from: number, to: number) {
   });
 }
 
+/** Orders whose money was taken, including those later refunded. */
+export const wasPaid = (order: AdminOrder) =>
+  order.paymentStatus !== "pending" && order.paymentStatus !== "failed";
+
+/** Sales: paid and not cancelled. */
 export const paid = (orders: AdminOrder[]) =>
-  orders.filter((order) => order.status !== "cancelled");
+  orders.filter((order) => wasPaid(order) && order.status !== "cancelled");
 
 export function totals(orders: AdminOrder[]) {
   const sales = paid(orders);
@@ -49,7 +54,10 @@ export function totals(orders: AdminOrder[]) {
     revenue,
     orders: sales.length,
     average: sales.length ? Math.round(revenue / sales.length) : 0,
-    cancelled: orders.length - sales.length,
+    // an order that was never paid for isn't a cancelled sale
+    cancelled: orders.filter(
+      (order) => wasPaid(order) && order.status === "cancelled",
+    ).length,
   };
 }
 
@@ -111,7 +119,7 @@ export function customersFrom(orders: AdminOrder[]) {
     string,
     { email: string; name: string; orders: number; spent: number; last: string }
   >();
-  for (const order of orders) {
+  for (const order of orders.filter(wasPaid)) {
     const { email, name } = order.customer;
     const customer = customers.get(email) ?? {
       email,

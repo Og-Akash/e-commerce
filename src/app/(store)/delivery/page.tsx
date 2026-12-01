@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { Prose } from "@/components/info/prose";
 import { PageShell } from "@/components/store/page-shell";
 import { SpecList } from "@/components/store/spec-list";
-import { delivery, shipping } from "@/data/store";
+import { delivery } from "@/data/store";
+import { deliveryTerms } from "@/lib/delivery-terms";
 import { formatMoney } from "@/lib/money";
+import { getShipping } from "@/lib/server/catalogue";
 
 export const metadata: Metadata = { title: "Delivery and returns" };
 
-export default function DeliveryPage() {
+export default async function DeliveryPage() {
+  const shipping = await getShipping();
   return (
     <PageShell title={delivery.title} className="grid max-w-2xl gap-12">
       <section className="grid gap-5">
@@ -25,7 +28,7 @@ export default function DeliveryPage() {
       </section>
       <section className="grid gap-5">
         <h2 className="text-h3">The terms</h2>
-        <SpecList items={delivery.details} />
+        <SpecList items={deliveryTerms(shipping)} />
       </section>
       <Prose
         sections={[
@@ -35,7 +38,7 @@ export default function DeliveryPage() {
           },
           {
             title: "Cancelling an order",
-            text: "While an order is processing you can cancel it from your account. Once it has shipped, return it instead.",
+            text: "While an order is processing you can cancel it from your account, and a payment you made is refunded. Once it has shipped, return it instead.",
           },
         ]}
       />

@@ -36,7 +36,10 @@ export function OrderList({ orders }: { orders: Order[] }) {
                   <span className="font-medium underline decoration-transparent underline-offset-4 group-hover:decoration-current">
                     Order {order.id}
                   </span>
-                  <OrderStatusBadge status={order.status} />
+                  <OrderStatusBadge
+                    status={order.status}
+                    payment={order.paymentStatus}
+                  />
                 </span>
                 <span className="text-small text-muted-foreground">
                   {formatDate(order.placedAt)}. {count}{" "}

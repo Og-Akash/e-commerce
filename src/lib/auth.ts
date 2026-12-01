@@ -1,13 +1,21 @@
 "use client";
 
 /**
- * PRETEND sign-in for the demo. It proves nothing: there is no server, and no
- * password is checked or stored. Replace it with real server-side
- * authentication before any real customer uses the store.
+ * Who is signed in, for the shop's screens. This only decides what to show: the
+ * server checks the session again for anything that matters. Sign-in is in
+ * src/auth.ts and src/app/actions/account.ts.
+ *
+ * Saved addresses are still kept only in this browser.
  */
+import { useSession } from "next-auth/react";
 import { createPersistedStore } from "@/lib/persisted";
 
-export type User = { email: string; name: string };
+export type User = {
+  email: string;
+  name: string;
+  /** The chosen avatar's address, or null. */
+  avatar: string | null;
+};
 
 export type Address = {
   id: string;
@@ -20,75 +28,33 @@ export type Address = {
   country: string;
 };
 
-export const demoUser: User = {
-  email: "demo@storefront.example",
-  name: "Demo Shopper",
-};
+export function useUser(): User | null {
+  const user = useSession().data?.user;
+  return user?.email
+    ? {
+        email: user.email,
+        name: user.name || user.email,
+        avatar: user.image ?? null,
+      }
+    : null;
+}
 
-const demoAddress: Address = {
-  id: "demo-home",
-  name: "Demo Shopper",
-  line1: "Sample Street",
-  line2: "",
-  city: "Springfield",
-  region: "Illinois",
-  postcode: "00000",
-  country: "United States",
-};
+/** False until the first answer about the session has arrived. */
+export function useAuthReady() {
+  const { status, data } = useSession();
+  // a later refresh keeps the old answer, so screens don't blink
+  return status !== "loading" || Boolean(data);
+}
 
 const isObject = (value: unknown) =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const accounts = createPersistedStore<User[]>(
-  "storefront.accounts",
-  [demoUser],
-  Array.isArray,
-);
-
-const session = createPersistedStore<string | null>(
-  "storefront.session",
-  null,
-  (value) => value === null || typeof value === "string",
-);
-
 /** Saved addresses per email. The first one is the default. */
 const addressBook = createPersistedStore<Record<string, Address[]>>(
   "storefront.addresses",
-  { [demoUser.email]: [demoAddress] },
+  {},
   isObject,
 );
-
-export const normaliseEmail = (email: string) => email.trim().toLowerCase();
-
-export function useUser(): User | null {
-  const email = session.useValue();
-  const all = accounts.useValue();
-  return all.find((account) => account.email === email) ?? null;
-}
-
-export function signIn(email: string) {
-  const wanted = normaliseEmail(email);
-  if (!accounts.get().some((account) => account.email === wanted)) return false;
-  session.set(wanted);
-  return true;
-}
-
-export function register(user: User) {
-  const email = normaliseEmail(user.email);
-  if (accounts.get().some((account) => account.email === email)) return false;
-  accounts.set((all) => [...all, { email, name: user.name.trim() }]);
-  session.set(email);
-  return true;
-}
-
-export const signOut = () => session.set(null);
-
-export const renameUser = (email: string, name: string) =>
-  accounts.set((all) =>
-    all.map((account) =>
-      account.email === email ? { ...account, name } : account,
-    ),
-  );
 
 export function useAddresses(email: string | undefined) {
   const book = addressBook.useValue();
